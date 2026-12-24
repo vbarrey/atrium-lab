@@ -9,7 +9,7 @@ export async function GET(request) {
   const id = new URL(request.url).searchParams.get('id')
   if (!(await getModules()).some((m) => m.id === id)) return Response.json({ error: 'Module inconnu' }, { status: 404 })
   try {
-    return Response.json((await supervisor(`/${id}/logs`)) ?? { logs: '' }, { headers: { 'cache-control': 'no-store' } })
+    return Response.json((await supervisor(`/modules/${id}/logs`)) ?? { logs: '' }, { headers: { 'cache-control': 'no-store' } })
   } catch (error) {
     return Response.json({ error: error.message }, { status: 502 })
   }

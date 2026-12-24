@@ -47,5 +47,6 @@ jobs:
           sleep 3
           python3 tests/test_isolation.py
           python3 tests/test_admin.py
+          python3 tests/test_external.py
       - if: failure()
         run: for d in gateway hub modules/*; do (cd $d && docker compose logs --tail 40); done

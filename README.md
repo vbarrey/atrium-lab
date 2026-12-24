@@ -54,6 +54,28 @@ La commande crée le module, l'ajoute à `hub/config/modules.json` et met à jou
 
 Le hub n'a pas à redémarrer. Après une modification manuelle de `modules.json` : `npm run sync-gateway`.
 
+## Relier une application existante
+
+Une app d'avant Atrium, sans contrat ni sidebar, peut quand même profiter du lien, de Caddy et d'un réseau privé, sans être modifiée :
+
+    npm run link-app -- wiki "Wiki" --port=3000 --dir=../wiki --service=web
+    (cd gateway && docker compose up -d)
+    (cd ../wiki && docker compose -f compose.yaml -f compose.atrium.yaml up -d)
+
+`--port` est celui qu'elle écoute dans son conteneur. La commande écrit `compose.atrium.yaml` à côté de son fichier compose, qui reste intact. Le lien s'ouvre dans un nouvel onglet. Elle ne doit plus publier son propre port, sinon elle reste joignable sans passer par Caddy.
+
+| Mode | Adresse | Convient à |
+| --- | --- | --- |
+| par défaut | `wiki.localhost:8080` | toutes les apps |
+| `--path` | `/wiki/`, transmis tel quel | celles qui ont un réglage de préfixe (`basePath`...) |
+| `--strip` | `/wiki/`, retiré par Caddy | celles dont toutes les adresses sont relatives |
+
+Pourquoi pas toujours `--strip` ? Caddy retire le préfixe des requêtes et corrige les redirections et les cookies, mais il ne peut pas réécrire de façon fiable les adresses construites en JavaScript. Une app qui demande `/static/app.js` ou `/api` sort de son préfixe et casse.
+
+- **Sous-domaine** : `*.localhost` marche sans réglage. Sur un vrai domaine, prévoir un DNS et un certificat génériques (`*.atrium.exemple.fr`). C'est aussi le mode le plus sûr : sous un chemin, l'app partage l'origine du hub, donc son JavaScript peut agir au nom de l'utilisateur sur le hub.
+- **App hors de Docker** : `--upstream=host.docker.internal:3000` ou `--upstream=10.0.0.12:8080`. Elle est alors visible dans la page Modules, sans pouvoir être pilotée.
+- **État** : une app est « en marche » dès qu'elle répond, même par une page de connexion. `--health=/health` choisit l'adresse interrogée.
+
 ## Règles pour un module
 
 - Son code vit dans un dossier à son nom, et toutes ses routes sont sous `/<nom>`.
@@ -93,6 +115,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
     DOCKER=1 npm test                # conteneurs déjà lancés
     python3 tests/test_isolation.py  # idem, réseau entre modules
     python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
+    python3 tests/test_external.py   # idem, apps existantes
 
 GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la dernière version chaque lundi, une fois le workflow sur la branche par défaut.
 

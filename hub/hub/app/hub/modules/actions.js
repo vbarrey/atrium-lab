@@ -9,7 +9,7 @@ export async function control(id, action) {
   if (!['start', 'stop', 'restart'].includes(action)) return { error: 'Action inconnue.' }
   if (!(await getModules()).some((m) => m.id === id)) return { error: 'Module inconnu.' }
   try {
-    await supervisor(`/${id}/${action}`, { method: 'POST', timeout: 25000 })
+    await supervisor(`/modules/${id}/${action}`, { method: 'POST', timeout: 25000 })
     return { ok: true }
   } catch (error) {
     return { error: error.message }

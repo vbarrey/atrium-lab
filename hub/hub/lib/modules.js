@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import http from 'node:http'
 import { CONTRACT } from '@atrium-lab/contract/version'
 
 const { MODULES_FILE, GATEWAY_URL = 'http://localhost:8080' } = process.env
@@ -19,12 +20,32 @@ async function getState(id) {
   }
 }
 
+// Une app existante ne connaît pas le contrat : on vérifie seulement qu'elle
+// répond, même par une redirection ou une page de connexion. node:http parce que
+// fetch ne permet pas de choisir l'en-tête Host, qui désigne le sous-domaine.
+function getExternalState({ id, access, health = '/' }) {
+  return new Promise((resolve) => {
+    const url = new URL(access === 'strip' || (access === 'path' && health === '/') ? `/${id}${health}` : health, GATEWAY_URL)
+    const headers = { 'x-atrium-probe': '1', host: access === 'subdomain' ? `${id}.${url.host}` : url.host }
+    const req = http.get(url, { headers, timeout: 1500 }, (res) => {
+      res.destroy()
+      resolve({ state: [502, 503, 504].includes(res.statusCode) ? 'down' : 'ok' })
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve({ state: 'down' }))
+  })
+}
+
+async function describe(entry) {
+  const { id, label, beta = false } = entry
+  if (entry.type !== 'external') return { id, label, beta, ...(await getState(id)) }
+  return { id, label, beta, external: entry.access, ...(await getExternalState(entry)) }
+}
+
 async function load() {
   // Lu à chaque fois : ajouter un module ne demande ni build ni redémarrage.
   const list = MODULES_FILE ? JSON.parse(await readFile(MODULES_FILE, 'utf8')) : []
-  return Promise.all(
-    list.map(async ({ id, label, beta = false }) => ({ id, label, beta, ...(await getState(id)) })),
-  )
+  return Promise.all(list.map(describe))
 }
 
 // Next compile les pages et les routes à part : sans globalThis, chacune aurait
