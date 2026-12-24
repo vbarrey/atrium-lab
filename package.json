@@ -1,0 +1,2 @@
+{"name":"atrium-poc","private":true,"workspaces":["hub","pricing"],
+ "scripts":{"build":"npm run build:hub && npm run build:pricing","build:hub":"cd hub && next build","build:pricing":"cd pricing && next build","start:hub":"cd hub && next start -p 3000","start:pricing":"cd pricing && next start -p 3001"}}
