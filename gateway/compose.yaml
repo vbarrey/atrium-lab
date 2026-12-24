@@ -1,12 +1,31 @@
-# À lancer en premier : crée les réseaux et la seule porte d'entrée.
+# À lancer en premier : crée les réseaux, la porte d'entrée et le superviseur.
 name: atrium-gateway
 services:
   caddy:
     image: ${CADDY_IMAGE:-caddy:2}
     restart: unless-stopped
-    ports: ["8080:80"]
+    labels: { atrium.gateway: '' }
+    # Accessible depuis cette machine seulement. Pour ouvrir au réseau, une fois
+    # l'authentification en place : BIND=0.0.0.0
+    ports: ["${BIND:-127.0.0.1}:8080:80"]
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:
       hub: { aliases: [gateway] }
+
+  # Le socket Docker donne les pleins pouvoirs sur la machine : ce service est le
+  # seul à l'avoir, et seul le hub peut le joindre.
+  supervisor:
+    image: ${NODE_IMAGE:-node:22-slim}
+    restart: unless-stopped
+    command: ["node", "/app/server.mjs"]
+    volumes:
+      - ./supervisor:/app:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [supervisor]
 networks:
   hub: { name: atrium-hub }
+  supervisor: { name: atrium-supervisor, internal: true }

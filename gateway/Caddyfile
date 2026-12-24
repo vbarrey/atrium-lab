@@ -7,6 +7,18 @@
 }
 
 :80 {
+	# Sert à l'activité des modules. Sans adresse IP, en-têtes ni paramètres d'URL.
+	log {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			resp_headers delete
+			request>uri regexp \?.* ""
+		}
+	}
+
 	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
 	handle @assets {
 		reverse_proxy module-{re.mod.1}:3000
@@ -19,6 +31,8 @@
 		not header Sec-Fetch-Dest document
 	}
 	handle @module {
+		log_append module {re.mod.1}
+		log_append prefetch {header.Next-Router-Prefetch}
 		reverse_proxy module-{re.mod.1}:3000
 	}
 

@@ -44,3 +44,8 @@ export async function getModules({ wait = false } = {}) {
   }
   return cache.pending
 }
+
+// Après une action, la prochaine lecture doit refléter le nouvel état.
+export function forgetModules() {
+  cache.last = null
+}

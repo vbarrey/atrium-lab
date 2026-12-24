@@ -5,6 +5,7 @@ services:
       context: .
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
     restart: unless-stopped
+    labels: { atrium.module: pricing } # géré depuis la page Modules du hub
     networks:
       # Caddy envoie /pricing vers "module-pricing". Aucun port n'est publié, et les
       # autres modules ne sont pas sur ce réseau.

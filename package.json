@@ -9,6 +9,7 @@
     "create-module": "node tools/create-module.mjs",
     "sync-gateway": "node tools/sync-gateway.mjs",
     "sync-contract": "node tools/sync-contract.mjs",
+    "admin-code": "node tools/admin-code.mjs",
     "bump-next": "node tools/bump-next.mjs",
     "test": "python3 tests/test_navigation.py",
     "test:dev": "MODE=dev python3 tests/test_navigation.py && python3 tests/test_hot_reload.py"

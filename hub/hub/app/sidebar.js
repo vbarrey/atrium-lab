@@ -31,10 +31,12 @@ function useModules(initial, pathname) {
     refresh()
     const timer = setInterval(refresh, 10000)
     document.addEventListener('visibilitychange', refresh)
+    addEventListener('atrium:modules', refresh) // après une action de la page Modules
     return () => {
       active = false
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
+      removeEventListener('atrium:modules', refresh)
     }
   }, [pathname])
 
@@ -62,6 +64,7 @@ export default function Sidebar({ initial }) {
         if (updated.has(m.id)) return <a key={m.id} {...props} href={`/${m.id}`}>{content}</a>
         return <Link key={m.id} {...props} href={`/${m.id}`}>{content}</Link>
       })}
+      <Link id="nav-modules" href="/hub/modules">Gérer</Link>
       <span id="active">actif:{active}</span>
       {current && updated.has(active) && (
         <p className="atrium-update" role="status">

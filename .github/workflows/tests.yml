@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
         with: { caddy: 'false' }
+      - run: npm run admin-code > /dev/null
       - run: |
           for d in gateway hub modules/pricing modules/chatbot; do
             (cd $d && docker compose up -d --build) || exit 1
@@ -45,5 +46,6 @@ jobs:
           (cd modules/pricing && docker compose start)
           sleep 3
           python3 tests/test_isolation.py
+          python3 tests/test_admin.py
       - if: failure()
         run: for d in gateway hub modules/*; do (cd $d && docker compose logs --tail 40); done
