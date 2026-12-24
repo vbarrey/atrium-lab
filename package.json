@@ -1,16 +1,10 @@
 {
   "name": "atrium-lab",
   "private": true,
-  "workspaces": ["hub", "pricing", "chatbot"],
   "scripts": {
-    "build": "npm run build:hub && npm run build:pricing && npm run build:chatbot",
-    "build:hub": "cd hub && next build",
-    "build:pricing": "cd pricing && next build",
-    "build:chatbot": "cd chatbot && next build",
-    "start:hub": "cd hub && next start -p 3000",
-    "start:pricing": "cd pricing && next start -p 3001",
-    "start:chatbot": "cd chatbot && next start -p 3002",
-    "start:caddy": "caddy run --config Caddyfile",
-    "test": "python3 tests/navigation.py"
+    "install:all": "for d in hub modules/*; do (cd $d && pnpm install --ignore-workspace) || exit 1; done",
+    "build:all": "for d in hub modules/*; do (cd $d && pnpm build) || exit 1; done",
+    "caddy": "caddy run --config gateway/Caddyfile.local",
+    "test": "python3 tests/test_navigation.py"
   }
 }

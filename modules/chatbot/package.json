@@ -1,0 +1,16 @@
+{
+  "name": "@atrium-lab/chatbot",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "next dev chatbot -p 3002",
+    "build": "next build chatbot",
+    "start": "next start chatbot -p 3002"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "valibot": "1.0.0"
+  }
+}

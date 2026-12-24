@@ -1,0 +1,30 @@
+# Sans Docker : mêmes règles que Caddyfile, avec un port par app.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	map {re.mod.1} {module_port} {
+		pricing 3001
+		chatbot 3002
+		default 1
+	}
+
+	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
+	handle @assets {
+		reverse_proxy localhost:{module_port}
+	}
+
+	@module {
+		path_regexp mod ^/([a-z][a-z0-9-]*)(/|$)
+		not header Sec-Fetch-Dest document
+	}
+	handle @module {
+		reverse_proxy localhost:{module_port}
+	}
+
+	handle {
+		reverse_proxy localhost:3000
+	}
+}
