@@ -1,0 +1,13 @@
+name: atrium-chatbot
+services:
+  app:
+    build:
+      context: .
+      args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
+    restart: unless-stopped
+    networks:
+      # Caddy envoie /chatbot vers "module-chatbot". Aucun port n'est publié.
+      atrium: { aliases: [module-chatbot] }
+      default: {} # réseau privé, pour une base de données par exemple
+networks:
+  atrium: { external: true }

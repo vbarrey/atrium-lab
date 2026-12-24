@@ -5,6 +5,7 @@
     "install:all": "for d in hub modules/*; do (cd $d && pnpm install --ignore-workspace) || exit 1; done",
     "build:all": "for d in hub modules/*; do (cd $d && pnpm build) || exit 1; done",
     "caddy": "caddy run --config gateway/Caddyfile.local",
-    "test": "python3 tests/test_navigation.py"
+    "test": "python3 tests/test_navigation.py",
+    "test:dev": "MODE=dev python3 tests/test_navigation.py && python3 tests/test_hot_reload.py"
   }
 }

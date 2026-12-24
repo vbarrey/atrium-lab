@@ -1,38 +1,71 @@
 # Atrium Lab
 
-Un hub et plusieurs modules Next.js, buildés et déployés séparément, avec une navigation fluide et une sidebar rendue par le hub. Sans fork de Next.js.
+Un hub Next.js qui garde sa sidebar pendant qu'on navigue dans des modules Next.js indépendants : chacun a ses dépendances, son build, son image et son déploiement. Sans fork de Next.js.
 
-## Lancer
+    contract/   les quelques fichiers communs, copiés dans chaque app
+    gateway/    Caddy, seule porte d'entrée, et le réseau Docker
+    hub/        sidebar et accueil ; ne connaît aucun module au build
+    modules/    un dossier autonome par module (peut vivre dans son propre dépôt)
+    tests/
 
-    npm install
-    npm run build
-    # un terminal par commande
-    npm run start:hub       # 3000
-    npm run start:pricing   # 3001
-    npm run start:chatbot   # 3002
-    npm run start:caddy     # 8080, entrée unique (Caddy doit être installé)
+## Lancer avec Docker
 
-Ouvrir http://localhost:8080. Sans Caddy, http://localhost:3000 marche aussi : le hub relaie vers les modules.
+    (cd gateway && docker compose up -d)            # en premier : crée le réseau
+    (cd hub && docker compose up -d --build)
+    (cd modules/pricing && docker compose up -d --build)
+    (cd modules/chatbot && docker compose up -d --build)
 
-Tests : `npm test` (prérequis en tête de `tests/navigation.py`).
+Ouvrir http://localhost:8080.
 
-## Comment ça marche
+## Développer
 
-1. **Même `deploymentId` partout.** Next recharge la page si le build du module diffère de celui du hub ; un identifiant commun l'évite.
-2. **Un monorepo, un seul `node_modules`, `turbopack.root` à la racine.** Sinon deux fichiers au même chemin dans deux apps se confondent, et le hub affiche le mauvais composant.
-3. **`/shell` dans le hub.** Il répond aux chargements complets (F5, lien direct), puis va chercher le module.
-4. **Caddy trie selon `Sec-Fetch-Dest`** : pages complètes vers le hub, le reste vers le module.
+Il faut pnpm et Caddy installés.
+
+    npm run install:all
+    npm run caddy                                                       # 8080
+    (cd hub && MODULES_FILE=$PWD/config/modules.json pnpm dev)          # 3000
+    (cd modules/pricing && pnpm dev)                                    # 3001
+
+Lancer seulement les modules utiles. Un composant serveur modifié est mis à jour en gardant l'état de la page ; un composant client recharge la page.
 
 ## Ajouter un module
 
-1. Copier `chatbot/`, renommer `app/chatbot/`, et adapter `name` et `assetPrefix`.
-2. L'ajouter à `modules.json`, aux `workspaces` et scripts de `package.json`, et au `Caddyfile`.
-3. Rebuilder le hub (il lit `modules.json` au build).
+1. Copier `modules/chatbot`, puis remplacer `chatbot` par le nouveau nom partout (dossiers compris).
+2. `docker compose up -d --build` dans son dossier.
+3. L'ajouter à `hub/config/modules.json`. Le hub et Caddy n'ont pas à redémarrer.
+4. Pour le dev sans Docker, ajouter son port dans `gateway/Caddyfile.local`.
 
-## Limites connues
+## Règles pour un module
 
-- Même version de Next et de React dans toutes les apps, mises à jour ensemble.
-- `next dev` ne marche pas à travers le hub. Développer le module seul sur son port (ex. http://localhost:3001/pricing), puis builder pour tester l'ensemble.
-- Un onglet resté ouvert pendant un redéploiement peut mélanger ancien et nouveau code.
-- Comportement non documenté par Next : relancer les tests à chaque mise à jour.
-- Pas d'authentification : les ports 3000 à 3002 ne doivent pas être exposés, et chaque module devra vérifier l'identité lui-même.
+- Son code vit dans un dossier à son nom, et toutes ses routes sont sous `/<nom>`.
+- `app/layout.js` ne contient que `<Frame>`. Styles et providers vont dans `app/<nom>/layout.js`.
+- Même version de Next et de React que le hub (`contract/version.mjs`). Le build échoue sinon. Les autres librairies sont libres.
+- Installer avec pnpm : les versions des librairies font partie de leur chemin, ce qui évite les collisions.
+
+## Mettre à jour Next
+
+1. Changer `contract/version.mjs`, puis `sh contract/sync.sh hub modules/*`.
+2. Mettre à jour `package.json` et le lockfile de chaque app, puis lancer les tests.
+3. Redéployer. Un module pas encore à jour affiche « module à mettre à jour » dans le hub, sans gêner les autres.
+
+## Comment ça marche
+
+- **Navigation fluide** : Next recharge la page si l'autre app a un `deploymentId` différent. Il est ici commun, et dérivé du contrat.
+- **Pas de collision** : Turbopack identifie chaque fichier par son chemin (`turbopackModuleIds: 'named'`). Le code des apps a des chemins uniques, Next et React ont le même.
+- **Sidebar conservée** : `router.refresh()` et `revalidatePath` redemandent le layout racine au module. `Frame` étant identique partout, React garde la sidebar du hub.
+- **F5 et liens directs** : Caddy envoie les pages complètes au hub, dont la route `[...path]` va chercher le module.
+
+## Tests
+
+    npm run build:all && npm test    # production
+    npm run test:dev                 # next dev et rechargement à chaud
+    DOCKER=1 npm test                # conteneurs déjà lancés
+
+## Limites
+
+- Repose sur des comportements non documentés de Next, dont des options `experimental`. Relancer les tests à chaque mise à jour.
+- Au F5, la sidebar arrive d'abord, le contenu du module ensuite.
+- Un onglet resté ouvert pendant un redéploiement peut mélanger ancien et nouveau code du module.
+- Les modules partagent le réseau `atrium` et peuvent donc se joindre entre eux.
+- **Pas d'authentification** : ne pas exposer. Chaque module devra vérifier l'identité lui-même.
+- Le CSS global d'un module s'applique à toute la page : préférer les CSS modules.

@@ -1,0 +1,12 @@
+name: atrium-hub
+services:
+  hub:
+    build:
+      context: .
+      args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
+    restart: unless-stopped
+    environment: { MODULES_FILE: /config/modules.json }
+    volumes: ["./config:/config:ro"]
+    networks: { atrium: { aliases: [hub] } }
+networks:
+  atrium: { external: true }
