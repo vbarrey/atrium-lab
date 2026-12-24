@@ -1,4 +1,4 @@
 [
-  { "id": "pricing", "label": "Pricing" },
-  { "id": "chatbot", "label": "Chatbot" }
+  { "id": "pricing", "label": "Pricing", "port": 3001 },
+  { "id": "chatbot", "label": "Chatbot", "port": 3002, "beta": true }
 ]

@@ -1,27 +1,74 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { string } from 'valibot'
 
-export default function Sidebar({ modules }) {
+const BADGES = { down: 'indisponible', outdated: 'à mettre à jour' }
+
+// Tient à jour la liste des modules, et repère ceux redéployés depuis que cet
+// onglet est ouvert : leur ancien code est peut-être encore en mémoire.
+function useModules(initial, pathname) {
+  const [modules, setModules] = useState(initial)
+  const builds = useRef(new Map())
+  const [updated, setUpdated] = useState(() => new Set())
+
+  useEffect(() => {
+    let active = true
+    async function refresh() {
+      if (document.hidden) return
+      const res = await fetch('/hub/status').catch(() => null)
+      if (!active || !res?.ok) return
+      const next = await res.json()
+      if (!active) return
+      setModules(next)
+      for (const { id, build } of next) {
+        if (!build) continue
+        if (!builds.current.has(id)) builds.current.set(id, build)
+        else if (builds.current.get(id) !== build) setUpdated((set) => new Set(set).add(id))
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 10000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      active = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [pathname])
+
+  return { modules, updated }
+}
+
+export default function Sidebar({ initial }) {
+  const pathname = usePathname()
+  const active = pathname.split('/')[1] || 'home'
+  const { modules, updated } = useModules(initial, pathname)
   const [n, setN] = useState(0)
-  const active = usePathname().split('/')[1] || 'home'
+  const current = modules.find((m) => m.id === active)
+
   return (
-    <nav data-lib={typeof string}>
-      <b>SIDEBAR HUB</b>{' '}
-      <button id="side" onClick={() => setN(n + 1)}>
-        side:{n}
-      </button>{' '}
-      <Link id="nav-home" href="/">
-        Accueil
-      </Link>{' '}
-      {modules.map((m) => (
-        <Link key={m.id} id={`nav-${m.id}`} href={`/${m.id}`}>
-          {m.label}{' '}
-        </Link>
-      ))}
+    <nav className="atrium-nav" data-lib={typeof string}>
+      <b>SIDEBAR HUB</b>
+      <button id="side" onClick={() => setN(n + 1)}>side:{n}</button>
+      <Link id="nav-home" href="/">Accueil</Link>
+      {modules.map((m) => {
+        const badge = BADGES[m.state] ?? (m.beta && 'bêta')
+        const content = <>{m.label} {badge && <small>{badge}</small>}</>
+        const props = { id: `nav-${m.id}`, 'data-state': m.state }
+        if (m.state !== 'ok') return <span key={m.id} {...props} aria-disabled="true">{content}</span>
+        // Module redéployé : un chargement complet évite de mélanger deux versions.
+        if (updated.has(m.id)) return <a key={m.id} {...props} href={`/${m.id}`}>{content}</a>
+        return <Link key={m.id} {...props} href={`/${m.id}`}>{content}</Link>
+      })}
       <span id="active">actif:{active}</span>
+      {current && updated.has(active) && (
+        <p className="atrium-update" role="status">
+          {current.label} a été mis à jour.{' '}
+          <button id="reload" onClick={() => location.reload()}>Recharger</button>
+        </p>
+      )}
     </nav>
   )
 }

@@ -1,0 +1,9 @@
+# Généré depuis hub/config/modules.json par `npm run sync-gateway`.
+services:
+  caddy:
+    networks:
+      pricing: {}
+      chatbot: {}
+networks:
+  pricing: { name: atrium-pricing }
+  chatbot: { name: atrium-chatbot }

@@ -4,12 +4,18 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-99+e1cMgZL9htk27/8Vsji3S17fjiLzWw9RuLrh1w+k=
+pnpmfileChecksum: sha256-PuX8Pnq5v7mF61/KIkIB5//nyS9qLubjQO1d3bJpw/4=
 
 importers:
 
   .:
     dependencies:
+      '@atrium-lab/contract':
+        specifier: file:atrium/atrium-lab-contract-1.0.0.tgz
+        version: file:atrium/atrium-lab-contract-1.0.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
+      '@atrium-lab/frame':
+        specifier: file:atrium/atrium-lab-frame-1.0.0.tgz
+        version: file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
       next:
         specifier: 16.5.3
         version: 16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -24,6 +30,20 @@ importers:
         version: 1.1.0
 
 packages:
+
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.0.0.tgz':
+    resolution: {integrity: sha512-bNK97oMKOkQwCfHNR3Cv+3DqdHgl9YbgaoZD8Hg5geK4dJJQP/aAeO8tVODUPBSkgxtZ10VnATh/NiNItUKKLQ==, tarball: file:atrium/atrium-lab-contract-1.0.0.tgz}
+    version: 1.0.0
+    peerDependencies:
+      '@atrium-lab/frame': 1.0.0
+      next: 16.5.3
+      react: 19.2.3
+
+  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz':
+    resolution: {integrity: sha512-PH7lUA5zMxecTRdFEFy+AIV3LOk40uczjqUZG5aiUi/gQkdlmzPoBOHrPxos5vJJZgwuBhIZliWqaEYTSaDyNA==, tarball: file:atrium/atrium-lab-frame-1.0.0.tgz}
+    version: 1.0.0
+    peerDependencies:
+      react: '>=19'
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -380,6 +400,16 @@ packages:
         optional: true
 
 snapshots:
+
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.0.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)':
+    dependencies:
+      '@atrium-lab/frame': file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
+      next: 16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      react: 19.2.3
+
+  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)':
+    dependencies:
+      react: 19.2.3
 
   '@emnapi/runtime@1.11.3':
     dependencies:

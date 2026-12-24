@@ -6,8 +6,9 @@ services:
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
     restart: unless-stopped
     networks:
-      # Caddy envoie /pricing vers "module-pricing". Aucun port n'est publié.
-      atrium: { aliases: [module-pricing] }
+      # Caddy envoie /pricing vers "module-pricing". Aucun port n'est publié, et les
+      # autres modules ne sont pas sur ce réseau.
+      gateway: { aliases: [module-pricing] }
       default: {} # réseau privé, pour une base de données par exemple
 networks:
-  atrium: { external: true }
+  gateway: { name: atrium-pricing, external: true }

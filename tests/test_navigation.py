@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = os.environ.get("BASE", "http://localhost:8080")
 MODE = os.environ.get("MODE", "start")
 DOCKER = bool(os.environ.get("DOCKER"))
-WAIT = 25000 if MODE == "dev" else 6000
+WAIT = 25000 if MODE == "dev" else 20000
 APPS = {"hub": ("hub", 3000), "pricing": ("modules/pricing", 3001), "chatbot": ("modules/chatbot", 3002)}
-processes, failures = {}, 0
+processes, commands, failures = {}, {}, 0
 
 
 def spawn(name, command, cwd, **env):
@@ -33,6 +33,13 @@ def spawn(name, command, cwd, **env):
     processes[name] = subprocess.Popen(
         command, cwd=cwd, stdout=log, stderr=log, env={**os.environ, **env}, start_new_session=True
     )
+
+
+def start(name):
+    if DOCKER:
+        subprocess.run(["docker", "compose", "start"], cwd=ROOT / APPS[name][0], check=True, capture_output=True)
+    else:
+        spawn(name, *commands[name], MODULES_FILE=str(ROOT / "hub/config/modules.json"))
 
 
 def stop(name):
@@ -73,7 +80,7 @@ def main(page):
                 problem = f"« {text} » absent"
                 break
         page.wait_for_timeout(150)
-        if problem is None and len(documents) != reloads:
+        if problem is None and reloads is not None and len(documents) != reloads:
             problem = f"{len(documents)} rechargement(s) : {documents}"
         if problem is None and url and page.url != BASE + url:
             problem = f"URL {page.url}"
@@ -161,21 +168,58 @@ def main(page):
     colour = page.evaluate("getComputedStyle(document.querySelector('h1')).color")
     verdict(colour == "rgb(0, 128, 0)", "CSS du module après F5", colour)
 
-    print("\n-- Module coupé")
-    stop("pricing")
+    print("\n-- F5 : nombre de requêtes")
+    requests = []
+    count = lambda r: requests.append(r.url) if "/chatbot" in r.url and "-static/" not in r.url else None
+    page.on("request", count)
     page.goto(BASE + "/chatbot")
-    check("chatbot marche encore", "SIDEBAR HUB", "MODULE CHATBOT", reloads=1)
+    check("F5 sur chatbot", "MODULE CHATBOT", reloads=1)
+    page.remove_listener("request", count)
+    extra = [u for u in requests if "atrium-status" in u or "_rsc" not in u][1:]
+    verdict(not extra, "aucune requête de vérification avant le contenu", extra)
+
+    print("\n-- État des modules")
+    state = lambda name, value: page.wait_for_selector(f"#nav-{name}[data-state={value}]", timeout=25000)
+    verdict("bêta" in page.inner_text("#nav-chatbot"), "badge bêta", page.inner_text("#nav-chatbot"))
+    stop("pricing")
     click("#nav-pricing")
-    check("message dans le hub", "SIDEBAR HUB", "INDISPONIBLE", reloads=1)
+    check("clic juste après la panne : message dans le hub", "SIDEBAR HUB", "INDISPONIBLE", reloads=None)
+    state("pricing", "down")
+    check("lien grisé dans la sidebar", "Pricing indisponible", reloads=None)
+    page.goto(BASE + "/pricing/item/1")
+    check("lien direct vers un module coupé", "SIDEBAR HUB", "INDISPONIBLE", reloads=1)
     click("#nav-chatbot")
-    check("et on peut repartir", "MODULE CHATBOT")
+    check("les autres modules marchent", "SIDEBAR HUB", "MODULE CHATBOT")
+    start("pricing")
+    wait_for(BASE + "/pricing/atrium-status")
+    state("pricing", "ok")
+    click("#nav-pricing")
+    check("le lien revient sans recharger la page", "MODULE PRICING")
+    page.goto(BASE + "/nexiste-pas")
+    check("module inconnu : 404 dans le hub", "SIDEBAR HUB", "could not be found", reloads=1)
+
+    if MODE == "start" and not DOCKER:
+        print("\n-- Module redéployé pendant qu'un onglet est ouvert")
+        page.goto(BASE + "/chatbot")
+        check("onglet ouvert sur chatbot", "MODULE CHATBOT", reloads=1)
+        page.wait_for_timeout(500)
+        stop("chatbot")
+        folder = ROOT / "modules/chatbot"
+        subprocess.run(["node", "node_modules/next/dist/bin/next", "build", "chatbot"], cwd=folder, check=True, capture_output=True)
+        start("chatbot")
+        wait_for(BASE + "/chatbot/atrium-status")
+        check("bandeau de mise à jour", "Chatbot a été mis à jour", reloads=0)
+        click("#reload")
+        check("rechargement à la demande", "MODULE CHATBOT", reloads=1)
+        verdict("mis à jour" not in page.inner_text("body"), "le bandeau disparaît")
 
 
 try:
     if not DOCKER:
         for name, (folder, port) in APPS.items():
             command = ["node", "node_modules/next/dist/bin/next", MODE, name, "-p", str(port)]
-            spawn(name, command, ROOT / folder, MODULES_FILE=str(ROOT / "hub/config/modules.json"))
+            commands[name] = (command, ROOT / folder)
+            start(name)
         spawn("caddy", ["caddy", "run", "--config", "gateway/Caddyfile.local", "--adapter", "caddyfile"], ROOT)
     for path in ("/", "/pricing", "/chatbot"):
         wait_for(BASE + path)

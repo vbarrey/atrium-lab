@@ -4,6 +4,7 @@ FROM ${NODE_IMAGE} AS build
 WORKDIR /srv
 RUN corepack enable
 COPY package.json pnpm-lock.yaml .pnpmfile.cjs ./
+COPY atrium ./atrium
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build

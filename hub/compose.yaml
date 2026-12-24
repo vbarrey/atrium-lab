@@ -5,8 +5,11 @@ services:
       context: .
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
     restart: unless-stopped
-    environment: { MODULES_FILE: /config/modules.json }
+    environment:
+      MODULES_FILE: /config/modules.json
+      GATEWAY_URL: http://gateway
     volumes: ["./config:/config:ro"]
-    networks: { atrium: { aliases: [hub] } }
+    networks:
+      gateway: { aliases: [module-hub] }
 networks:
-  atrium: { external: true }
+  gateway: { name: atrium-hub, external: true }

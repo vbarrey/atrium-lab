@@ -1,4 +1,4 @@
-import Frame from '../../atrium/frame'
+import Frame from '@atrium-lab/frame'
 
 // Le hub affiche sa barre latérale ici. Ne rien ajouter d'autre : styles et
 // providers vont dans le layout du module (app/<module>/layout.js).

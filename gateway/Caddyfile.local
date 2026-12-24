@@ -5,11 +5,7 @@
 }
 
 :8080 {
-	map {re.mod.1} {module_port} {
-		pricing 3001
-		chatbot 3002
-		default 1
-	}
+	import ports.caddy
 
 	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
 	handle @assets {

@@ -1,0 +1,14 @@
+name: atrium-__ID__
+services:
+  app:
+    build:
+      context: .
+      args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
+    restart: unless-stopped
+    networks:
+      # Caddy envoie /__ID__ vers "module-__ID__". Aucun port n'est publié, et les
+      # autres modules ne sont pas sur ce réseau.
+      gateway: { aliases: [module-__ID__] }
+      default: {} # réseau privé, pour une base de données par exemple
+networks:
+  gateway: { name: atrium-__ID__, external: true }

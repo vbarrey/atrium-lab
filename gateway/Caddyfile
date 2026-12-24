@@ -1,5 +1,6 @@
 # Seule entrée du réseau. Aucun module n'est nommé ici : /pricing va au
 # conteneur "module-pricing", /chatbot à "module-chatbot", etc.
+# /hub/* est réservé au hub.
 {
 	admin off
 	auto_https off
@@ -22,6 +23,6 @@
 	}
 
 	handle {
-		reverse_proxy hub:3000
+		reverse_proxy module-hub:3000
 	}
 }

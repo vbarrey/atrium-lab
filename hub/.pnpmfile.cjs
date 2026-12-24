@@ -1,4 +1,3 @@
-// À copier en .pnpmfile.cjs à la racine de chaque app.
 // Next déclare des dépendances optionnelles (sass, playwright...). Si une app en
 // installe une, pnpm change le chemin de Next, qui n'est alors plus partagé.
 module.exports = {

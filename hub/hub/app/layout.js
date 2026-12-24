@@ -1,20 +1,15 @@
-import { readFile } from 'node:fs/promises'
+import Frame from '@atrium-lab/frame'
 import { connection } from 'next/server'
-import Frame from '../../atrium/frame'
+import { getModules } from '../lib/modules'
 import Sidebar from './sidebar'
-
-// Lu à chaque requête : ajouter un module ne demande pas de rebuilder le hub.
-async function getModules() {
-  await connection()
-  const file = process.env.MODULES_FILE
-  return file ? JSON.parse(await readFile(file, 'utf8')) : []
-}
+import './hub.css'
 
 export default async function RootLayout({ children }) {
+  await connection()
   return (
     <html lang="fr">
       <body>
-        <Frame nav={<Sidebar modules={await getModules()} />}>{children}</Frame>
+        <Frame nav={<Sidebar initial={await getModules()} />}>{children}</Frame>
       </body>
     </html>
   )
