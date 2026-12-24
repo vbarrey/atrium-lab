@@ -1,0 +1,4 @@
+[
+  { "id": "pricing", "label": "Pricing", "port": 3001 },
+  { "id": "chatbot", "label": "Chatbot", "port": 3002 }
+]
