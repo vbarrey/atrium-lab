@@ -1,0 +1,28 @@
+# Le montage repose sur des options expérimentales de Next : on essaie chaque
+# semaine la dernière version, sans rien modifier dans le dépôt.
+# GitHub ne lance les tâches planifiées que depuis la branche par défaut.
+name: Compatibilité Next
+on:
+  schedule: [{ cron: '17 5 * * 1' }]
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Version de Next (latest, canary, 16.6.0...)', default: latest }
+
+permissions: { contents: read }
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WANTED: ${{ inputs.version || 'latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: |
+          version=$(npm view "next@$WANTED" version)
+          echo "Next $version" >> "$GITHUB_STEP_SUMMARY"
+          npm run bump-next -- "$version"
+      - run: npm run build:all
+      - run: npm test
+      - run: npm run test:dev
