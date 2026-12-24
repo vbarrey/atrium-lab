@@ -1,13 +1,14 @@
-"""Apps existantes reliées à Atrium sans modification (conteneurs lancés).
+"""Modules externes reliés à Atrium sans modification (conteneurs lancés).
 
-Relie des copies de tests/legacy-app en sous-domaine, sous un chemin transmis et
-sous un chemin retiré par Caddy, plus une app hors de Docker, puis remet tout en place.
+Relie des copies de tests/legacy-app sur un port attribué, en sous-domaine,
+sous un chemin transmis et sous un chemin retiré, plus un module hors de Docker, puis remet tout en place.
 """
 
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = "http://localhost:8080"
 CODE = re.search(r"^ADMIN_CODE=(.+)$", (ROOT / "hub/.env").read_text(), re.M)[1]
 GENERATED = [ROOT / "hub/config/modules.json", ROOT / "gateway/compose.override.yaml", *(ROOT / "gateway/generated").iterdir()]
+registry = lambda: {m["id"]: m for m in json.loads((ROOT / "hub/config/modules.json").read_text())}
 saved = {f: f.read_text() for f in GENERATED}
 failures = 0
 
@@ -61,22 +63,28 @@ COMPOSE = ["docker", "compose", "-f", "compose.yaml", "-f", "compose.atrium.yaml
 hub = run("docker", "compose", "ps", "-q", "hub", cwd=ROOT / "hub").strip()
 started = run("docker", "inspect", "-f", "{{.State.StartedAt}}", hub)
 try:
-    for name in ("wiki", "notes", "docs"):
+    for name in ("wiki", "crm", "notes", "docs"):
         stacks[name] = work / name
         shutil.copytree(ROOT / "tests/legacy-app", stacks[name])
     link = ["node", "tools/link-app.mjs"]
-    run(*link, "wiki", "Wiki", "--port=80", "--service=web", f"--dir={stacks['wiki']}")
+    run(*link, "wiki", "Wiki", "--port=80", "--service=web", "--subdomain", f"--dir={stacks['wiki']}")
+    busy = socket.create_server(("", 8101))  # un port déjà pris par un autre programme
+    run(*link, "crm", "CRM", "--port=80", "--service=web", f"--dir={stacks['crm']}")
     run(*link, "notes", "Notes", "--port=80", "--service=web", "--path", f"--dir={stacks['notes']}")
     run(*link, "docs", "Docs", "--port=80", "--service=web", "--strip", f"--dir={stacks['docs']}")
     run(*link, "erp", "ERP", "--upstream=host.docker.internal:9099", "--health=/login")
+    busy.close()
+    ports = {name: registry()[name].get("publicPort") for name in ("crm", "erp", "wiki")}
+    verdict(ports == {"crm": 8102, "erp": 8103, "wiki": None}, "ports attribués tout seuls, en évitant celui déjà pris", ports)
     run("docker", "compose", "up", "-d", cwd=ROOT / "gateway")
     run(*COMPOSE, "up", "-d", cwd=stacks["wiki"], NAME="vieille-wiki")
+    run(*COMPOSE, "up", "-d", cwd=stacks["crm"], NAME="vieille-crm")
     run(*COMPOSE, "up", "-d", cwd=stacks["notes"], NAME="vieille-notes", BASE="/notes")
     run(*COMPOSE, "up", "-d", cwd=stacks["docs"], NAME="vieille-docs", RELATIVE="1")
     outside = subprocess.Popen(["node", "tests/legacy-app/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "9099"})
 
-    print("\n-- Apps existantes")
-    for name in ("wiki", "notes", "docs", "erp"):
+    print("\n-- Modules externes")
+    for name in ("wiki", "crm", "notes", "docs", "erp"):
         verdict(wait_state(name, "ok"), f"{name} : joignable")
     verdict(run("docker", "inspect", "-f", "{{.State.StartedAt}}", hub) == started, "le hub n'a pas redémarré")
 
@@ -90,7 +98,7 @@ try:
         page.click("text=Déverrouiller")
         page.wait_for_selector("[data-module=pricing] >> text=Redémarrer")
 
-        for name, address in (("wiki", "http://wiki.localhost:8080/"), ("notes", BASE + "/notes/"), ("docs", BASE + "/docs/"), ("erp", "http://erp.localhost:8080/")):
+        for name, address in (("wiki", "http://wiki.localhost:8080/"), ("notes", BASE + "/notes/"), ("docs", BASE + "/docs/"), ("crm", "http://localhost:8102/"), ("erp", "http://localhost:8103/")):
             with context.expect_page() as opened:
                 page.click(f"#nav-{name}")
             app = opened.value
@@ -104,7 +112,22 @@ try:
             verdict("atrium-admin" not in app.inner_text("#cookies"), f"{name} : ne reçoit pas la session admin", app.inner_text("#cookies"))
             app.close()
 
+        # Les deux modules ont un cookie « session » et partagent la même machine.
+        tabs = {}
+        for port in (8102, 8103):
+            tabs[port] = context.new_page()
+            tabs[port].goto(f"http://localhost:{port}/")
+        call = "fetch('/api/hello', {method: 'POST'}).then(r => r.json()).then(d => d.message + ' ' + d.host)"
+        answers = {port: tab.evaluate(call) for port, tab in tabs.items()}
+        verdict(answers == {8102: "API OK localhost:8102", 8103: "API OK localhost:8103"}, "deux onglets : chacun parle à son module, connecté", answers)
+        seen = tabs[8102].inner_text("#cookies")
+        verdict(seen.replace(";", "").split() == ["session"], "chacun ne voit que ses cookies de session", seen)
+        for tab in tabs.values():
+            tab.close()
+
         direct = context.new_page()
+        direct.goto(BASE + "/crm")
+        verdict(direct.url.startswith("http://localhost:8102/"), "/crm mène au bon port", direct.url)
         direct.goto(BASE + "/wiki")
         verdict(direct.url.startswith("http://wiki.localhost:8080/"), "/wiki mène au sous-domaine", direct.url)
         direct.close()
@@ -113,8 +136,8 @@ try:
         verdict(True, "les modules marchent toujours à côté")
 
         page.click("#nav-modules")
-        page.wait_for_selector("[data-module=erp] >> text=Lancée hors d’Atrium")
-        verdict(page.locator("[data-module=erp] button").count() == 0, "app hors de Docker : visible, mais pas pilotable")
+        page.wait_for_selector("[data-module=erp] >> text=Lancé hors d’Atrium")
+        verdict(page.locator("[data-module=erp] button").count() == 0, "module hors de Docker : visible, mais pas pilotable")
         data = json.loads(page.evaluate("fetch('/hub/modules/data').then(r => r.text())"))
         activity = {m["id"]: m["activity"] for m in data["modules"]}
         verdict(activity["wiki"]["requests"] >= 3, "activité comptée", activity["wiki"])
@@ -122,21 +145,21 @@ try:
         page.click("text=Oui, éteindre")
         page.wait_for_selector("[data-module=wiki][data-tone=off]")
         page.wait_for_selector("#nav-wiki[data-state=down]")
-        verdict(True, "éteinte depuis le hub, lien grisé")
+        verdict(True, "éteint depuis le hub, lien grisé")
         down = context.new_page()
         answer = down.goto("http://wiki.localhost:8080/")
-        verdict(answer.status == 502 and "Application indisponible" in down.inner_text("body"), "en panne : une page l'explique", down.inner_text("body"))
+        verdict(answer.status == 502 and "Module indisponible" in down.inner_text("body"), "en panne : une page l'explique", down.inner_text("body"))
         down.close()
         page.click("[data-module=wiki] >> text=Allumer")
         page.wait_for_selector("[data-module=wiki][data-tone=ok]")
-        verdict(True, "rallumée depuis le hub")
+        verdict(True, "rallumé depuis le hub")
         browser.close()
 
     pricing = run("docker", "compose", "ps", "-q", "app", cwd=ROOT / "modules/pricing").strip()
     wiki = run(*COMPOSE, "ps", "-q", "web", cwd=stacks["wiki"], NAME="vieille-wiki").strip()
     addresses = run("docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", wiki).split()
     script = "Promise.any(%s.map(h=>fetch('http://'+h+'/login',{signal:AbortSignal.timeout(3000)}))).then(()=>console.log('oui'),()=>console.log('non'))"
-    verdict(run("docker", "exec", pricing, "node", "-e", script % json.dumps(["app-wiki", *addresses])).strip() == "non", "un module ne joint pas l'app directement")
+    verdict(run("docker", "exec", pricing, "node", "-e", script % json.dumps(["app-wiki", *addresses])).strip() == "non", "un module ne joint pas le module externe directement")
 finally:
     if outside:
         outside.terminate()

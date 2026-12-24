@@ -53,7 +53,7 @@ function record(line) {
     return
   }
   // Ni les contrôles d'état du hub, ni les préchargements automatiques des liens.
-  // Pour une app existante, ni ses images, styles et scripts.
+  // Pour un module externe, ni ses images, styles et scripts.
   if (['script', 'style', 'image', 'font', 'manifest'].includes(entry.dest)) return
   if (!entry.module || entry.prefetch || entry.request?.uri?.includes('/atrium-status')) return
   const minute = Math.floor(entry.ts / 60)

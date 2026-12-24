@@ -1,14 +1,14 @@
 # Seule entrée du réseau. Aucun module n'est nommé ici : /pricing va au
 # conteneur "module-pricing", /chatbot à "module-chatbot", etc.
-# /hub/* est réservé au hub. Les apps existantes, qui ne suivent pas le contrat,
-# sont décrites dans generated/apps.caddy.
+# /hub/* est réservé au hub. Les modules externes, qui ne suivent pas le contrat,
+# sont décrits dans generated/.
 {
 	admin off
 	auto_https off
 }
 
-:80 {
-	# Sert à l'activité des modules. Sans adresse IP, en-têtes ni paramètres d'URL.
+# Sert à l'activité des modules. Sans adresse IP, en-têtes ni paramètres d'URL.
+(journal) {
 	log {
 		format filter {
 			request>remote_ip delete
@@ -19,6 +19,23 @@
 			request>uri regexp \?.* ""
 		}
 	}
+}
+
+# Un module externe en panne : une page plutôt qu'un écran vide.
+(indisponible) {
+	handle_errors 502 503 504 {
+		@page header Sec-Fetch-Dest document
+		header @page Content-Type "text/html; charset=utf-8"
+		respond @page "<!doctype html><html lang=fr><meta name=viewport content='width=device-width'><title>Indisponible</title><body style='font:18px system-ui;padding:10vh 24px;text-align:center'><h1>Module indisponible</h1><p>Il ne répond pas pour le moment. Réessaie dans quelques instants.</p>" {err.status_code}
+	}
+}
+
+# Les modules externes qui ont leur propre port.
+import generated/sites.caddy
+
+:80 {
+	import journal
+	import indisponible
 
 	import generated/apps.caddy
 
@@ -41,12 +58,5 @@
 
 	handle {
 		reverse_proxy module-hub:3000
-	}
-
-	# Une app existante en panne : une page plutôt qu'un écran vide.
-	handle_errors 502 503 504 {
-		@page header Sec-Fetch-Dest document
-		header @page Content-Type "text/html; charset=utf-8"
-		respond @page "<!doctype html><html lang=fr><meta name=viewport content='width=device-width'><title>Indisponible</title><body style='font:18px system-ui;padding:10vh 24px;text-align:center'><h1>Application indisponible</h1><p>Elle ne répond pas pour le moment. Réessaie dans quelques instants.</p>" {err.status_code}
 	}
 }

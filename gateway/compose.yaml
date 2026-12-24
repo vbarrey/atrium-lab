@@ -11,7 +11,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./generated:/etc/caddy/generated:ro
-    # Pour joindre une app lancée sur cette machine, hors de Docker.
+    # Pour joindre un module externe lancé sur cette machine, hors de Docker.
     extra_hosts: ["host.docker.internal:host-gateway"]
     logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:

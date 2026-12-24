@@ -136,7 +136,7 @@ function Module({ module, data, host, refresh }) {
       <div className={styles.title}>
         <h2>{label}</h2>
         {beta && <small>bêta</small>}
-        {external && <small>app existante</small>}
+        {external && <small>externe</small>}
         <span className={styles.status}>{pending ? PENDING[pending] : text}</span>
       </div>
 
@@ -144,7 +144,7 @@ function Module({ module, data, host, refresh }) {
       {external && (
         <p>
           <a href={externalUrl(module, host)} target="_blank" rel="noopener">Ouvrir {label}</a>
-          {data.supervised && !container && '. Lancée hors d’Atrium : à piloter depuis son propre projet.'}
+          {data.supervised && !container && '. Lancé hors d’Atrium : à piloter depuis son propre projet.'}
         </p>
       )}
       {container && (

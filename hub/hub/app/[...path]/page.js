@@ -11,8 +11,8 @@ export default async function Page({ params }) {
   const { path } = await params
   const target = (await getModules()).find((m) => m.id === path[0])
   if (!target) notFound()
-  // /wiki reste une adresse valable pour une app qui vit sur son sous-domaine.
-  if (target.external === 'subdomain') redirect(externalUrl(target, (await headers()).get('host')))
+  // /wiki reste une adresse valable pour un module externe qui vit ailleurs.
+  if (['port', 'subdomain'].includes(target.external)) redirect(externalUrl(target, (await headers()).get('host')))
   if (target.state === 'ok') return <Shell />
   return <Message state={target.state} />
 }

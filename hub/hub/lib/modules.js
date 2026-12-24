@@ -20,12 +20,13 @@ async function getState(id) {
   }
 }
 
-// Une app existante ne connaît pas le contrat : on vérifie seulement qu'elle
+// Un module externe ne connaît pas le contrat : on vérifie seulement qu'il
 // répond, même par une redirection ou une page de connexion. node:http parce que
 // fetch ne permet pas de choisir l'en-tête Host, qui désigne le sous-domaine.
-function getExternalState({ id, access, health = '/' }) {
+function getExternalState({ id, access, publicPort, health = '/' }) {
   return new Promise((resolve) => {
     const url = new URL(access === 'strip' || (access === 'path' && health === '/') ? `/${id}${health}` : health, GATEWAY_URL)
+    if (access === 'port') url.port = publicPort
     const headers = { 'x-atrium-probe': '1', host: access === 'subdomain' ? `${id}.${url.host}` : url.host }
     const req = http.get(url, { headers, timeout: 1500 }, (res) => {
       res.destroy()
@@ -39,7 +40,7 @@ function getExternalState({ id, access, health = '/' }) {
 async function describe(entry) {
   const { id, label, beta = false } = entry
   if (entry.type !== 'external') return { id, label, beta, ...(await getState(id)) }
-  return { id, label, beta, external: entry.access, ...(await getExternalState(entry)) }
+  return { id, label, beta, external: entry.access, publicPort: entry.publicPort, ...(await getExternalState(entry)) }
 }
 
 async function load() {

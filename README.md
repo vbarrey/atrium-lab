@@ -54,29 +54,35 @@ La commande crée le module, l'ajoute à `hub/config/modules.json` et met à jou
 
 Le hub n'a pas à redémarrer. Après une modification manuelle de `modules.json` : `npm run sync-gateway`.
 
-## Relier une application existante
+## Modules internes et externes
 
-Une app d'avant Atrium, sans contrat ni sidebar, peut quand même profiter du lien, de Caddy et d'un réseau privé, sans être modifiée :
+- Un **module interne** suit le contrat : il s'affiche dans le hub, avec la sidebar. Il se crée avec `create-module`.
+- Un **module externe** existait avant Atrium et ne change pas : il s'ouvre dans un nouvel onglet, sans la sidebar, mais profite du lien, de Caddy, d'un réseau privé et du suivi. Il se relie avec `link-app`.
+
+## Relier un module externe
 
     npm run link-app -- wiki "Wiki" --port=3000 --dir=../wiki --service=web
     (cd gateway && docker compose up -d)
     (cd ../wiki && docker compose -f compose.yaml -f compose.atrium.yaml up -d)
 
-`--port` est celui qu'elle écoute dans son conteneur. La commande écrit `compose.atrium.yaml` à côté de son fichier compose, qui reste intact. Le lien s'ouvre dans un nouvel onglet. Elle ne doit plus publier son propre port, sinon elle reste joignable sans passer par Caddy.
+`--port` est celui qu'il écoute dans son conteneur. La commande écrit `compose.atrium.yaml` à côté de son fichier compose, qui reste intact. Il ne doit plus publier son propre port, sinon il reste joignable sans passer par Caddy.
 
 | Mode | Adresse | Convient à |
 | --- | --- | --- |
-| par défaut | `wiki.localhost:8080` | toutes les apps |
-| `--path` | `/wiki/`, transmis tel quel | celles qui ont un réglage de préfixe (`basePath`...) |
-| `--strip` | `/wiki/`, retiré par Caddy | celles dont toutes les adresses sont relatives |
+| par défaut | `localhost:8101`, attribué | tous les modules |
+| `--subdomain` | `wiki.localhost:8080` | tous, avec un DNS et un certificat génériques hors de localhost |
+| `--path` | `/wiki/`, transmis tel quel | ceux qui ont un réglage de préfixe (`basePath`...) |
+| `--strip` | `/wiki/`, retiré par Caddy | ceux dont toutes les adresses sont relatives |
 
-Pourquoi pas toujours `--strip` ? Caddy retire le préfixe des requêtes et corrige les redirections et les cookies, mais il ne peut pas réécrire de façon fiable les adresses construites en JavaScript. Une app qui demande `/static/app.js` ou `/api` sort de son préfixe et casse.
+- **Port attribué** : le premier libre entre 8101 et 8199, gardé dans `modules.json` pour que l'adresse ne change plus. `--public-port=8150` pour l'imposer. Sur un serveur, ouvrir la plage une fois pour toutes dans le pare-feu.
+- **Adresse à partager** : `/wiki` sur le hub redirige vers le bon port ou sous-domaine.
+- **Pourquoi pas un préfixe ou un cookie ?** Le navigateur fabrique lui-même les demandes comme `/static/app.js`. Le préfixe y est perdu, et un cookie est commun à tous les onglets : avec deux modules ouverts, les requêtes de l'un partent chez l'autre. Seul l'en-tête `Host` (nom et port) accompagne chaque requête et reste propre à l'onglet.
+- **Cookies** : le navigateur les partage entre les ports d'une même machine. Caddy range donc les cookies de session (`HttpOnly`) sous un nom propre au module, et ne transmet ni ceux des autres, ni ceux du hub. Les cookies lisibles en JavaScript ne sont pas isolés. `--subdomain` isole tout.
+- **`--path` et `--strip`** : le module partage l'origine du hub, donc son JavaScript peut agir sur le hub au nom de l'utilisateur.
+- **Hors de Docker** : `--upstream=host.docker.internal:3000` ou `--upstream=10.0.0.12:8080`. Il est alors visible dans la page Modules, sans pouvoir être piloté.
+- **État** : un module externe est « en marche » dès qu'il répond, même par une page de connexion. `--health=/health` choisit l'adresse interrogée.
 
-- **Sous-domaine** : `*.localhost` marche sans réglage. Sur un vrai domaine, prévoir un DNS et un certificat génériques (`*.atrium.exemple.fr`). C'est aussi le mode le plus sûr : sous un chemin, l'app partage l'origine du hub, donc son JavaScript peut agir au nom de l'utilisateur sur le hub.
-- **App hors de Docker** : `--upstream=host.docker.internal:3000` ou `--upstream=10.0.0.12:8080`. Elle est alors visible dans la page Modules, sans pouvoir être pilotée.
-- **État** : une app est « en marche » dès qu'elle répond, même par une page de connexion. `--health=/health` choisit l'adresse interrogée.
-
-## Règles pour un module
+## Règles pour un module interne
 
 - Son code vit dans un dossier à son nom, et toutes ses routes sont sous `/<nom>`.
 - `app/layout.js` ne contient que `<Frame>`. Styles et providers vont dans `app/<nom>/layout.js`.
@@ -115,7 +121,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
     DOCKER=1 npm test                # conteneurs déjà lancés
     python3 tests/test_isolation.py  # idem, réseau entre modules
     python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
-    python3 tests/test_external.py   # idem, apps existantes
+    python3 tests/test_external.py   # idem, modules externes
 
 GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la dernière version chaque lundi, une fois le workflow sur la branche par défaut.
 

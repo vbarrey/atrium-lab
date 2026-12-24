@@ -61,7 +61,7 @@ export default function Sidebar({ initial, host }) {
         const content = <>{m.label} {badge && <small>{badge}</small>}</>
         const props = { id: `nav-${m.id}`, 'data-state': m.state }
         if (m.state !== 'ok') return <span key={m.id} {...props} aria-disabled="true">{content}</span>
-        // App existante : elle garde sa propre page, dans un nouvel onglet.
+        // Module externe : il garde sa propre page, dans un nouvel onglet.
         if (m.external) return <a key={m.id} {...props} href={externalUrl(m, host)} target="_blank" rel="noopener">{content}<span aria-label="(nouvel onglet)">↗</span></a>
         // Module redéployé : un chargement complet évite de mélanger deux versions.
         if (updated.has(m.id)) return <a key={m.id} {...props} href={`/${m.id}`}>{content}</a>

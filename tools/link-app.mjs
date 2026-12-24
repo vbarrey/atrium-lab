@@ -1,9 +1,9 @@
-// Relie une app existante, sans la modifier :
+// Relie un module externe, sans le modifier :
 //   npm run link-app -- wiki "Wiki" --port=3000 --dir=../wiki --service=web
 //   npm run link-app -- erp "ERP" --upstream=10.0.0.12:8080
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { checkNewId, readModules, syncGateway, writeModules } from './lib.mjs'
+import { assignPort, checkNewId, readModules, syncGateway, writeModules } from './lib.mjs'
 
 const args = process.argv.slice(2)
 const [id, label = id?.[0].toUpperCase() + id?.slice(1)] = args.filter((a) => !a.startsWith('--'))
@@ -16,12 +16,14 @@ const fail = (message) => {
 if (!id) {
   fail(`Usage : npm run link-app -- <id> ["Nom affiché"] <où la joindre> [options]
   --port=3000              port écouté dans son conteneur
-  --upstream=hote:port     app hors de Docker (host.docker.internal:3000, 10.0.0.12:8080...)
+  --upstream=hote:port     module hors de Docker (host.docker.internal:3000, 10.0.0.12:8080...)
   --dir=../app             dossier de son fichier compose : y écrit compose.atrium.yaml
   --service=web            nom de son service dans ce fichier (app par défaut)
-  --path                   sous /<id>, transmis tel quel : si elle gère un préfixe
+  --public-port=8150       imposer son port public, sinon le premier libre dès 8101
+  --subdomain              à <id>.<adresse du hub> plutôt que sur un port (DNS générique)
+  --path                   sous /<id>, transmis tel quel : s'il gère un préfixe
   --strip                  sous /<id>, retiré par Caddy : si ses adresses sont toutes relatives
-  --health=/health         adresse à interroger pour savoir si elle répond
+  --health=/health         adresse à interroger pour savoir s'il répond
   --beta`)
 }
 const problem = checkNewId(id, label)
@@ -34,20 +36,23 @@ if (health && !/^\/[\w./-]*$/.test(health)) fail('--health doit être un chemin,
 const service = option('service') ?? 'app'
 if (!/^[\w.-]+$/.test(service)) fail('Nom de service invalide.')
 
-const access = args.includes('--path') ? 'path' : args.includes('--strip') ? 'strip' : 'subdomain'
+const access = ['subdomain', 'path', 'strip'].find((mode) => args.includes(`--${mode}`)) ?? 'port'
+const wanted = option('public-port')
+if (wanted && !(wanted >= 1024 && wanted <= 65535)) fail('--public-port : un nombre entre 1024 et 65535.')
+const publicPort = access === 'port' ? await assignPort(wanted && Number(wanted)).catch((e) => fail(e.message)) : undefined
 writeModules([
   ...readModules(),
-  { id, label, type: 'external', access, upstream, ...(health && { health }), ...(args.includes('--beta') && { beta: true }) },
+  { id, label, type: 'external', access, upstream, ...(publicPort && { publicPort }), ...(health && { health }), ...(args.includes('--beta') && { beta: true }) },
 ])
 syncGateway()
 
-const lines = ['', `« ${label} » reliée. Adresse : ${access === 'subdomain' ? `http://${id}.localhost:8080` : `/${id}/`}`, '']
+const lines = ['', `« ${label} » relié. Adresse : ${{ port: `http://localhost:${publicPort}`, subdomain: `http://${id}.localhost:8080` }[access] ?? `/${id}/`}`, '']
 lines.push('  (cd gateway && docker compose up -d)')
 if (!option('upstream')) {
-  const compose = `# Relie cette app à Atrium, sans toucher à son fichier compose.
+  const compose = `# Relie ce module externe à Atrium, sans toucher à son fichier compose.
 services:
   ${service}:
-    labels: { atrium.module: ${id} } # facultatif : la rend pilotable depuis le hub
+    labels: { atrium.module: ${id} } # facultatif : le rend pilotable depuis le hub
     networks:
       default: {}
       atrium: { aliases: [app-${id}] }

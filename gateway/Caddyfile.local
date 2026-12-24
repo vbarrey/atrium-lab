@@ -4,6 +4,14 @@
 	auto_https off
 }
 
+(journal) {
+}
+
+(indisponible) {
+}
+
+import generated/sites.local.caddy
+
 :8080 {
 	import generated/ports.caddy
 	import generated/apps.local.caddy

@@ -1,10 +1,12 @@
 // Une application d'avant Atrium : elle n'en sait rien, et utilise des adresses
 // absolues, une connexion par cookie et un WebSocket. BASE la place sous un préfixe,
 // RELATIVE lui fait utiliser des adresses relatives.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import http from 'node:http'
 
 const BASE = process.env.BASE ?? ''
+// Chaque exemplaire n'accepte que ses propres sessions.
+const SESSION = randomUUID()
 const LINKS = process.env.RELATIVE ? '.' : BASE
 const script = `
 fetch('${LINKS}/api/hello').then(r => r.json()).then(d => document.querySelector('#api').textContent = d.message)
@@ -14,12 +16,12 @@ ws.onmessage = e => document.querySelector('#ws').textContent = e.data`
 const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://x')
   const send = (type, body, headers = {}) => res.writeHead(200, { 'content-type': type, ...headers }).end(body)
-  const signedIn = /session=vieille-app/.test(req.headers.cookie ?? '')
+  const signedIn = (req.headers.cookie ?? '').split('; ').includes(`session=${SESSION}`)
   if (pathname === `${BASE}/static/app.js`) return send('text/javascript', script)
   if (pathname === `${BASE}/static/app.css`) return send('text/css', 'h1 { color: rgb(120, 0, 120) }')
-  if (pathname === `${BASE}/api/hello`) return send('application/json', JSON.stringify({ message: signedIn ? 'API OK' : 'API refusée' }))
+  if (pathname === `${BASE}/api/hello`) return send('application/json', JSON.stringify({ message: signedIn ? 'API OK' : 'API refusée', host: req.headers.host }))
   if (pathname === `${BASE}/login`) {
-    if (req.method === 'POST') return res.writeHead(303, { location: `${BASE}/`, 'set-cookie': `session=vieille-app; HttpOnly; Path=${BASE || '/'}` }).end()
+    if (req.method === 'POST') return res.writeHead(303, { location: `${BASE}/`, 'set-cookie': `session=${SESSION}; HttpOnly; Path=${BASE || '/'}` }).end()
     return send('text/html', `<form method="post"><h1>Connexion</h1><button>Entrer</button></form>`)
   }
   if (pathname !== `${BASE}/`) return res.writeHead(404).end('introuvable')
