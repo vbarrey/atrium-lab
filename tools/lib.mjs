@@ -48,7 +48,7 @@ export function syncGateway() {
   const note = '# Généré depuis hub/config/modules.json par `npm run sync-gateway`.\n'
   const list = (f) => modules.map(f).join('')
   writeFileSync(
-    path.join(ROOT, 'gateway/networks.yaml'),
+    path.join(ROOT, 'gateway/compose.override.yaml'),
     `${note}services:\n  caddy:\n    networks:\n${list((m) => `      ${m.id}: {}\n`)}networks:\n${list((m) => `  ${m.id}: { name: atrium-${m.id} }\n`)}`,
   )
   writeFileSync(
