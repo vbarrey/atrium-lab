@@ -18,6 +18,20 @@ Un hub Next.js qui garde sa sidebar pendant qu'on navigue dans des modules Next.
 
 Ouvrir http://localhost:8080.
 
+Caddy n'écoute que sur cette machine. `BIND=0.0.0.0` l'ouvre au réseau, à ne faire qu'une fois l'authentification en place.
+
+## Gérer les modules
+
+La page http://localhost:8080/hub/modules (« Gérer » dans la sidebar) montre l'état, l'activité sur une heure, la mémoire et le processeur de chaque module. Sans code, elle est en lecture seule. Pour redémarrer, éteindre, allumer et lire les journaux :
+
+    npm run admin-code                      # crée le code dans hub/.env
+    (cd hub && docker compose up -d)
+
+- Le hub n'a pas accès à Docker. Il passe par le **superviseur** (`gateway/supervisor`), seul à détenir le socket, que les modules ne peuvent pas joindre et qui n'agit que sur les conteneurs étiquetés `atrium.module`.
+- L'activité vient du journal de Caddy, sans adresse IP ni paramètre d'URL. Les préchargements de liens ne sont pas comptés, ni les chargements complets, servis d'abord par le hub.
+- Un module éteint le reste après un redémarrage de la machine.
+- Avec Entra ID, remplacer `isAdmin()` et `signIn()` dans `hub/hub/lib/admin.js` par un contrôle de rôle.
+
 ## Développer
 
 Il faut pnpm et Caddy installés.
@@ -47,6 +61,7 @@ Le hub n'a pas à redémarrer. Après une modification manuelle de `modules.json
 - Même version de Next et de React que le hub (`packages/contract/version.mjs`). Le build échoue sinon. Les autres librairies sont libres.
 - Installer avec pnpm : les versions des librairies font partie de leur chemin, ce qui évite les collisions.
 
+- Son `compose.yaml` porte l'étiquette `atrium.module` (générée), sans quoi la page Modules ne peut pas le piloter.
 - Il expose `/<nom>/atrium-status` (généré), que le hub interroge pour connaître son état.
 
 ## Le contrat
@@ -77,6 +92,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
     npm run test:dev                 # next dev et rechargement à chaud
     DOCKER=1 npm test                # conteneurs déjà lancés
     python3 tests/test_isolation.py  # idem, réseau entre modules
+    python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
 
 GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la dernière version chaque lundi, une fois le workflow sur la branche par défaut.
 
@@ -86,6 +102,6 @@ GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la
 - Au F5, la sidebar arrive d'abord, le contenu du module ensuite.
 - Un redéploiement est détecté en 10 secondes environ. D'ici là, un onglet ouvert peut mélanger ancien et nouveau code.
 - Les modules ne se joignent pas directement, mais peuvent passer par Caddy comme n'importe quel client.
-- **Pas d'authentification** : ne pas exposer. Chaque module devra vérifier l'identité lui-même.
+- **Pas d'authentification**, sauf un code partagé pour gérer les modules : ne pas exposer. Chaque module devra vérifier l'identité lui-même.
 - Le CSS global d'un module s'applique à toute la page : préférer les CSS modules.
 - Coût en JS des réglages du contrat : environ 6 Ko compressés sur 290, mesuré sur un module avec recharts, date-fns, lucide et valibot.

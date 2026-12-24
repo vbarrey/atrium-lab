@@ -15,7 +15,7 @@ const fail = (message) => {
 const modules = readModules()
 if (!id) fail('Usage : npm run create-module -- <id> ["Nom affiché"] [--beta] [--dir=...]')
 if (!/^[a-z][a-z0-9-]*$/.test(id)) fail('Identifiant : minuscules, chiffres et tirets, en commençant par une lettre.')
-if (id === 'hub' || id.endsWith('-static')) fail(`« ${id} » est réservé.`)
+if (['hub', 'gateway', 'supervisor'].includes(id) || id.endsWith('-static')) fail(`« ${id} » est réservé.`)
 if (!/^[^<>{}"'`\\]+$/.test(label)) fail('Nom affiché : évite < > { } " \' ` et \\.')
 if (modules.some((m) => m.id === id)) fail(`Le module « ${id} » existe déjà.`)
 
