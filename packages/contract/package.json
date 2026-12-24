@@ -1,0 +1,13 @@
+{
+  "name": "@atrium-lab/contract",
+  "version": "1.0.0",
+  "description": "Réglages Next.js et versions communs au hub et aux modules.",
+  "type": "module",
+  "exports": {
+    "./config": "./config.mjs",
+    "./version": "./version.mjs",
+    "./status": "./status.mjs"
+  },
+  "files": ["*.mjs"],
+  "peerDependencies": { "@atrium-lab/frame": "1.0.0", "next": "16.5.3", "react": "19.2.3" }
+}

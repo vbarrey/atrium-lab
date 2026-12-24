@@ -1,0 +1,7 @@
+# Généré depuis hub/config/modules.json par `npm run sync-gateway`.
+map {re.mod.1} {module_port} {
+	hub 3000
+	pricing 3001
+	chatbot 3002
+	default 1
+}

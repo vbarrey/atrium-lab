@@ -1,0 +1,19 @@
+name: Préparer
+description: Node, pnpm, Playwright et, si besoin, Caddy
+inputs:
+  caddy: { description: Installer Caddy, default: 'true' }
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: { node-version: 22 }
+    - shell: bash
+      run: |
+        npm install -g pnpm@10.28.0
+        pip install --quiet playwright
+        playwright install --with-deps chromium
+    - if: inputs.caddy == 'true'
+      shell: bash
+      run: |
+        curl -fsSL https://github.com/caddyserver/caddy/releases/download/v2.10.2/caddy_2.10.2_linux_amd64.tar.gz | tar xz -C /tmp caddy
+        sudo install /tmp/caddy /usr/local/bin/caddy

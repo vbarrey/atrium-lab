@@ -1,0 +1,12 @@
+# À lancer en premier : crée les réseaux et la seule porte d'entrée.
+name: atrium-gateway
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2}
+    restart: unless-stopped
+    ports: ["8080:80"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks:
+      hub: { aliases: [gateway] }
+networks:
+  hub: { name: atrium-hub }

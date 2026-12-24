@@ -1,0 +1,4 @@
+.atrium-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.atrium-nav [aria-disabled] { opacity: 0.5; cursor: not-allowed; }
+.atrium-nav small { padding: 1px 6px; border-radius: 8px; background: #eee; color: #333; }
+.atrium-update { flex-basis: 100%; margin: 0; }

@@ -1,0 +1,49 @@
+name: Tests
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: 'tests-${{ github.ref }}', cancel-in-progress: true }
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run create-module -- demo "Démo" --beta # vérifie aussi le générateur
+      - run: npm run install:all
+      - run: npm run build:all
+      - run: npm test
+
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run install:all
+      - run: npm run test:dev
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with: { caddy: 'false' }
+      - run: |
+          for d in gateway hub modules/pricing modules/chatbot; do
+            (cd $d && docker compose up -d --build) || exit 1
+          done
+      - run: DOCKER=1 npm test
+      - run: |
+          (cd modules/pricing && docker compose start)
+          sleep 3
+          python3 tests/test_isolation.py
+      - if: failure()
+        run: for d in gateway hub modules/*; do (cd $d && docker compose logs --tail 40); done

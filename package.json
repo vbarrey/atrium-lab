@@ -1,0 +1,16 @@
+{
+  "name": "atrium-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "install:all": "for d in hub modules/*; do (cd $d && pnpm install --ignore-workspace) || exit 1; done",
+    "build:all": "for d in hub modules/*; do (cd $d && pnpm build) || exit 1; done",
+    "caddy": "caddy run --config gateway/Caddyfile.local --adapter caddyfile",
+    "create-module": "node tools/create-module.mjs",
+    "sync-gateway": "node tools/sync-gateway.mjs",
+    "sync-contract": "node tools/sync-contract.mjs",
+    "bump-next": "node tools/bump-next.mjs",
+    "test": "python3 tests/test_navigation.py",
+    "test:dev": "MODE=dev python3 tests/test_navigation.py && python3 tests/test_hot_reload.py"
+  }
+}

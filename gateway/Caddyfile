@@ -1,0 +1,28 @@
+# Seule entrée du réseau. Aucun module n'est nommé ici : /pricing va au
+# conteneur "module-pricing", /chatbot à "module-chatbot", etc.
+# /hub/* est réservé au hub.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
+	handle @assets {
+		reverse_proxy module-{re.mod.1}:3000
+	}
+
+	# Navigations fluides, API et Server Actions : directement au module.
+	# Les pages complètes tombent dans le hub, qui affiche sa sidebar.
+	@module {
+		path_regexp mod ^/([a-z][a-z0-9-]*)(/|$)
+		not header Sec-Fetch-Dest document
+	}
+	handle @module {
+		reverse_proxy module-{re.mod.1}:3000
+	}
+
+	handle {
+		reverse_proxy module-hub:3000
+	}
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@atrium-lab/__ID__",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "next dev __ID__ -p __PORT__",
+    "build": "next build __ID__",
+    "start": "next start __ID__ -p __PORT__"
+  },
+  "dependencies": {}
+}
