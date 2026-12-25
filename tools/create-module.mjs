@@ -20,7 +20,7 @@ if (problem) fail(problem)
 const target = path.resolve(parent, id)
 if (existsSync(target)) fail(`${target} existe déjà.`)
 const port = Math.max(3000, ...modules.map((m) => m.port ?? 0)) + 1
-const fill = (text) => text.replaceAll('__ID__', id).replaceAll('__LABEL__', label).replaceAll('__PORT__', port)
+const fill = (text) => text.replaceAll('__ID__', id).replaceAll('__LABEL__', label).replaceAll('__PORT__', port).replaceAll('__BETA__', beta ? '      atrium.beta: "true"\n' : '')
 
 function copy(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -44,4 +44,4 @@ console.log(`
 Module « ${label} » créé dans ${target}
 
   Dev     (cd ${target} && pnpm dev), puis relancer npm run caddy
-  Docker  (cd gateway && docker compose up -d) && (cd ${target} && docker compose up -d --build)`)
+  Docker  (cd ${target} && docker compose up -d --build)`)

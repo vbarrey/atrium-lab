@@ -31,7 +31,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -48,5 +48,6 @@ jobs:
           python3 tests/test_isolation.py
           python3 tests/test_admin.py
           python3 tests/test_external.py
+          python3 tests/test_deploy.py
       - if: failure()
         run: for d in gateway hub modules/*; do (cd $d && docker compose logs --tail 40); done

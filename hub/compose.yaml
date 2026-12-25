@@ -1,6 +1,7 @@
 name: atrium-hub
 services:
   hub:
+    image: atrium-hub:latest
     build:
       context: .
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
@@ -12,6 +13,8 @@ services:
       # Dans hub/.env, créé par `npm run admin-code`. Vide : page en lecture seule.
       ADMIN_CODE: ${ADMIN_CODE:-}
     volumes: ["./config:/config:ro"]
+    mem_limit: ${MEMORY:-512m}
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:
       gateway: { aliases: [module-hub] }
       supervisor: {}

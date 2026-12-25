@@ -33,6 +33,17 @@
 # Les modules externes qui ont leur propre port.
 import generated/sites.caddy
 
+# Une connexion par requête. Réutilisées, elles garderaient occupée l'ancienne
+# version pendant un déploiement : elle n'aurait jamais fini. Sur une même machine,
+# en ouvrir une nouvelle ne coûte presque rien.
+(vers) {
+	reverse_proxy {args[0]} {
+		transport http {
+			keepalive off
+		}
+	}
+}
+
 :80 {
 	import journal
 	import indisponible
@@ -41,7 +52,7 @@ import generated/sites.caddy
 
 	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
 	handle @assets {
-		reverse_proxy module-{re.mod.1}:3000
+		import vers module-{re.mod.1}:3000
 	}
 
 	# Navigations fluides, API et Server Actions : directement au module.
@@ -53,10 +64,10 @@ import generated/sites.caddy
 	handle @module {
 		log_append module {re.mod.1}
 		log_append prefetch {header.Next-Router-Prefetch}
-		reverse_proxy module-{re.mod.1}:3000
+		import vers module-{re.mod.1}:3000
 	}
 
 	handle {
-		reverse_proxy module-hub:3000
+		import vers module-hub:3000
 	}
 }

@@ -21,6 +21,7 @@ export default function Layout({ children }) {
         <Link id="p-chat" href="/chatbot/historique">
           vers chatbot
         </Link>{' '}
+        <Link id="p-lent" href="/pricing/lent">lente</Link>{' '}
         <Link id="p-404" href="/pricing/item/404">
           404
         </Link>

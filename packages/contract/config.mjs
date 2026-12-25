@@ -22,7 +22,7 @@ export function atrium({ name, dir, ...config }) {
   const root = path.join(dir, '..')
   checkVersions(root)
   // Identifie ce build, pour repérer les onglets restés sur l'ancien.
-  process.env.ATRIUM_BUILD ??= process.env.NODE_ENV === 'development' ? 'dev' : Date.now().toString(36)
+  process.env.ATRIUM_BUILD ||= process.env.NODE_ENV === 'development' ? 'dev' : Date.now().toString(36)
 
   return {
     output: 'standalone',

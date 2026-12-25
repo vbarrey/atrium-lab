@@ -11,8 +11,8 @@ importers:
   .:
     dependencies:
       '@atrium-lab/contract':
-        specifier: file:atrium/atrium-lab-contract-1.0.0.tgz
-        version: file:atrium/atrium-lab-contract-1.0.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
+        specifier: file:atrium/atrium-lab-contract-1.1.0.tgz
+        version: file:atrium/atrium-lab-contract-1.1.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
       '@atrium-lab/frame':
         specifier: file:atrium/atrium-lab-frame-1.0.0.tgz
         version: file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
@@ -31,9 +31,9 @@ importers:
 
 packages:
 
-  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.0.0.tgz':
-    resolution: {integrity: sha512-bNK97oMKOkQwCfHNR3Cv+3DqdHgl9YbgaoZD8Hg5geK4dJJQP/aAeO8tVODUPBSkgxtZ10VnATh/NiNItUKKLQ==, tarball: file:atrium/atrium-lab-contract-1.0.0.tgz}
-    version: 1.0.0
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.1.0.tgz':
+    resolution: {integrity: sha512-G2O38PUwzM6Pe+yAsomYxJiq1OblAg6o40PDoFJ8R8UabAPXzVAEVnoXGuEOqyRiJfrsaw+ZwuMusjxHFybU0A==, tarball: file:atrium/atrium-lab-contract-1.1.0.tgz}
+    version: 1.1.0
     peerDependencies:
       '@atrium-lab/frame': 1.0.0
       next: 16.5.3
@@ -401,7 +401,7 @@ packages:
 
 snapshots:
 
-  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.0.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)':
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.1.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@atrium-lab/frame': file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
       next: 16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)

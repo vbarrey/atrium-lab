@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import HoverLink from './hover-link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { string } from 'valibot'
@@ -56,7 +57,8 @@ export default function Sidebar({ initial, host }) {
       <b>SIDEBAR HUB</b>
       <button id="side" onClick={() => setN(n + 1)}>side:{n}</button>
       <Link id="nav-home" href="/">Accueil</Link>
-      {modules.map((m) => {
+      {/* Les modules éteints volontairement n'apparaissent pas, ceux en panne sont grisés. */}
+      {modules.filter((m) => m.state !== 'stopped').map((m) => {
         const badge = BADGES[m.state] ?? (m.beta && 'bêta')
         const content = <>{m.label} {badge && <small>{badge}</small>}</>
         const props = { id: `nav-${m.id}`, 'data-state': m.state }
@@ -65,7 +67,7 @@ export default function Sidebar({ initial, host }) {
         if (m.external) return <a key={m.id} {...props} href={externalUrl(m, host)} target="_blank" rel="noopener">{content}<span aria-label="(nouvel onglet)">↗</span></a>
         // Module redéployé : un chargement complet évite de mélanger deux versions.
         if (updated.has(m.id)) return <a key={m.id} {...props} href={`/${m.id}`}>{content}</a>
-        return <Link key={m.id} {...props} href={`/${m.id}`}>{content}</Link>
+        return <HoverLink key={m.id} {...props} href={`/${m.id}`}>{content}</HoverLink>
       })}
       <Link id="nav-modules" href="/hub/modules">Gérer</Link>
       <span id="active">actif:{active}</span>

@@ -1,4 +1,4 @@
-# À lancer en premier : crée les réseaux, la porte d'entrée et le superviseur.
+# À lancer en premier : la porte d'entrée et le superviseur.
 name: atrium-gateway
 services:
   caddy:
@@ -14,8 +14,10 @@ services:
     # Pour joindre un module externe lancé sur cette machine, hors de Docker.
     extra_hosts: ["host.docker.internal:host-gateway"]
     logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+    mem_limit: 256m
     networks:
       hub: { aliases: [gateway] }
+      # Le superviseur ajoute le réseau de chaque module, dès qu'il tourne.
 
   # Le socket Docker donne les pleins pouvoirs sur la machine : ce service est le
   # seul à l'avoir, et seul le hub peut le joindre.
@@ -25,11 +27,15 @@ services:
     command: ["node", "/app/server.mjs"]
     volumes:
       - ./supervisor:/app:ro
+      - activity:/data
       - /var/run/docker.sock:/var/run/docker.sock
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
     networks: [supervisor]
 networks:
   hub: { name: atrium-hub }
   supervisor: { name: atrium-supervisor, internal: true }
+volumes:
+  activity: # un an d'activité, par heure

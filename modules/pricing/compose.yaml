@@ -1,15 +1,24 @@
 name: atrium-pricing
 services:
   app:
+    image: atrium-pricing:latest
     build:
       context: .
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
     restart: unless-stopped
-    labels: { atrium.module: pricing } # géré depuis la page Modules du hub
+    # C'est ce qui fait apparaître le module dans la sidebar, tant qu'il tourne.
+    labels:
+      atrium.module: pricing
+      atrium.label: "Pricing"
+    # Un module qui s'emballe ne doit pas étouffer les autres.
+    mem_limit: ${MEMORY:-512m}
+    cpus: ${CPUS:-1}
+    pids_limit: 256
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:
       # Caddy envoie /pricing vers "module-pricing". Aucun port n'est publié, et les
       # autres modules ne sont pas sur ce réseau.
       gateway: { aliases: [module-pricing] }
       default: {} # réseau privé, pour une base de données par exemple
 networks:
-  gateway: { name: atrium-pricing, external: true }
+  gateway: { name: atrium-pricing } # le superviseur y branche Caddy

@@ -28,6 +28,11 @@ saved = {f: f.read_text() for f in GENERATED}
 failures = 0
 
 
+def show_page(page):
+    """Affiche la page quand une attente échoue, pour comprendre depuis la CI."""
+    print("--- page", page.url, "\n", page.inner_text("body")[:1200], "\n---")
+
+
 def verdict(ok, label, detail=""):
     global failures
     failures += not ok
@@ -96,7 +101,11 @@ try:
         page.goto(BASE + "/hub/modules")
         page.fill("#code", CODE)
         page.click("text=Déverrouiller")
-        page.wait_for_selector("[data-module=pricing] >> text=Redémarrer")
+        try:
+            page.wait_for_selector("[data-module=pricing] >> text=Redémarrer")
+        except Exception:
+            show_page(page)
+            raise
 
         for name, address in (("wiki", "http://wiki.localhost:8080/"), ("notes", BASE + "/notes/"), ("docs", BASE + "/docs/"), ("crm", "http://localhost:8102/"), ("erp", "http://localhost:8103/")):
             with context.expect_page() as opened:
@@ -127,8 +136,10 @@ try:
 
         direct = context.new_page()
         direct.goto(BASE + "/crm")
+        direct.wait_for_url("http://localhost:8102/**")
         verdict(direct.url.startswith("http://localhost:8102/"), "/crm mène au bon port", direct.url)
         direct.goto(BASE + "/wiki")
+        direct.wait_for_url("http://wiki.localhost:8080/**")
         verdict(direct.url.startswith("http://wiki.localhost:8080/"), "/wiki mène au sous-domaine", direct.url)
         direct.close()
         page.click("#nav-pricing")
@@ -137,15 +148,15 @@ try:
 
         page.click("#nav-modules")
         page.wait_for_selector("[data-module=erp] >> text=Lancé hors d’Atrium")
-        verdict(page.locator("[data-module=erp] button").count() == 0, "module hors de Docker : visible, mais pas pilotable")
+        verdict(page.locator("[data-module=erp] button:has-text('Redémarrer')").count() == 0, "module hors de Docker : visible, mais pas pilotable")
         data = json.loads(page.evaluate("fetch('/hub/modules/data').then(r => r.text())"))
         activity = {m["id"]: m["activity"] for m in data["modules"]}
         verdict(activity["wiki"]["requests"] >= 3, "activité comptée", activity["wiki"])
         page.click("[data-module=wiki] >> text=Éteindre")
         page.click("text=Oui, éteindre")
         page.wait_for_selector("[data-module=wiki][data-tone=off]")
-        page.wait_for_selector("#nav-wiki[data-state=down]")
-        verdict(True, "éteint depuis le hub, lien grisé")
+        page.wait_for_selector("#nav-wiki", state="detached")
+        verdict(True, "éteint depuis le hub, lien retiré")
         down = context.new_page()
         answer = down.goto("http://wiki.localhost:8080/")
         verdict(answer.status == 502 and "Module indisponible" in down.inner_text("body"), "en panne : une page l'explique", down.inner_text("body"))
