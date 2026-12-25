@@ -80,7 +80,8 @@ ${logs(id)}	reverse_proxy ${upstream} {
 }
 `
 
-// Caddy a une patte dans le réseau de chaque app ; elles ne se voient pas entre elles.
+// Les modules internes n'ont besoin de rien ici : le superviseur les découvre. Seuls
+// les modules externes ont une route à eux, et les ports servent au dev sans Docker.
 export function syncGateway() {
   const modules = readModules()
   const own = modules.filter((m) => !isExternal(m))
@@ -89,8 +90,6 @@ export function syncGateway() {
     const port = m.access !== 'port' || Number.isInteger(m.publicPort)
     if (!port || !/^[a-z][a-z0-9-]*$/.test(m.id) || !/^[\w.-]+:\d+$/.test(m.upstream)) throw new Error(`Entrée invalide : ${JSON.stringify(m)}`)
   }
-  // Un module joint à une adresse extérieure à Docker n'a pas besoin de réseau.
-  const networks = [...own, ...external.filter((m) => m.upstream.startsWith(`app-${m.id}:`))]
   const note = '# Généré depuis hub/config/modules.json par `npm run sync-gateway`.\n'
   const list = (items, f) => items.map(f).join('')
   const write = (name, text) => writeFileSync(path.join(ROOT, 'gateway', name), note + text)
@@ -112,7 +111,7 @@ export function syncGateway() {
   const version = createHash('sha256').update(routes + sites).digest('hex').slice(0, 12)
   write(
     'compose.override.yaml',
-    `services:\n  caddy:\n    labels: { atrium.routes: "${version}" }\n    ports: [${withPort.map((m) => `"\${BIND:-127.0.0.1}:${m.publicPort}:${m.publicPort}"`).join(', ')}]\n    networks:\n${list(networks, (m) => `      ${m.id}: {}\n`)}networks:\n${list(networks, (m) => `  ${m.id}: { name: atrium-${m.id} }\n`)}`,
+    `services:\n  caddy:\n    labels: { atrium.routes: "${version}" }\n    ports: [${withPort.map((m) => `"\${BIND:-127.0.0.1}:${m.publicPort}:${m.publicPort}"`).join(', ')}]\n`,
   )
 }
 

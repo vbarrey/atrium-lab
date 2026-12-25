@@ -1,4 +1,5 @@
 'use server'
+import { CONTRACT } from '@atrium-lab/contract/version'
 import { isAdmin, signIn, signOut } from '../../../lib/admin'
 import { forgetModules, getModules } from '../../../lib/modules'
 import { supervisor } from '../../../lib/supervisor'
@@ -10,6 +11,21 @@ export async function control(id, action) {
   if (!(await getModules()).some((m) => m.id === id)) return { error: 'Module inconnu.' }
   try {
     await supervisor(`/modules/${id}/${action}`, { method: 'POST', timeout: 25000 })
+    return { ok: true }
+  } catch (error) {
+    return { error: error.message }
+  } finally {
+    forgetModules()
+  }
+}
+
+// Revient à une version précédente, ou repasse à une plus récente.
+export async function changeVersion(id, version) {
+  if (!(await isAdmin())) return { error: 'Session expirée, saisis à nouveau le code.' }
+  if (!/^\d{8}-\d{6}$/.test(version)) return { error: 'Version inconnue.' }
+  if (!(await getModules()).some((m) => m.id === id)) return { error: 'Module inconnu.' }
+  try {
+    await supervisor(`/modules/${id}/version/${version}?contract=${CONTRACT}`, { method: 'POST', timeout: 90000 })
     return { ok: true }
   } catch (error) {
     return { error: error.message }

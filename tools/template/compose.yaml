@@ -1,15 +1,24 @@
 name: atrium-__ID__
 services:
   app:
+    image: atrium-__ID__:latest
     build:
       context: .
       args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
     restart: unless-stopped
-    labels: { atrium.module: __ID__ } # géré depuis la page Modules du hub
+    # C'est ce qui fait apparaître le module dans la sidebar, tant qu'il tourne.
+    labels:
+      atrium.module: __ID__
+      atrium.label: "__LABEL__"
+__BETA__    # Un module qui s'emballe ne doit pas étouffer les autres.
+    mem_limit: ${MEMORY:-512m}
+    cpus: ${CPUS:-1}
+    pids_limit: 256
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:
       # Caddy envoie /__ID__ vers "module-__ID__". Aucun port n'est publié, et les
       # autres modules ne sont pas sur ce réseau.
       gateway: { aliases: [module-__ID__] }
       default: {} # réseau privé, pour une base de données par exemple
 networks:
-  gateway: { name: atrium-__ID__, external: true }
+  gateway: { name: atrium-__ID__ } # le superviseur y branche Caddy

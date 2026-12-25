@@ -1,6 +1,6 @@
 {
   "name": "@atrium-lab/contract",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Réglages Next.js et versions communs au hub et aux modules.",
   "type": "module",
   "exports": {

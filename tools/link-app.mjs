@@ -52,12 +52,12 @@ if (!option('upstream')) {
   const compose = `# Relie ce module externe à Atrium, sans toucher à son fichier compose.
 services:
   ${service}:
-    labels: { atrium.module: ${id} } # facultatif : le rend pilotable depuis le hub
+    labels: { atrium.module: ${id} } # y branche Caddy et le rend pilotable depuis le hub
     networks:
       default: {}
       atrium: { aliases: [app-${id}] }
 networks:
-  atrium: { name: atrium-${id}, external: true }
+  atrium: { name: atrium-${id} }
 `
   const dir = option('dir')
   if (dir && existsSync(dir)) {

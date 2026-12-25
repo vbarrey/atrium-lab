@@ -11,25 +11,27 @@ Un hub Next.js qui garde sa sidebar pendant qu'on navigue dans des modules Next.
 
 ## Lancer avec Docker
 
-    (cd gateway && docker compose up -d)            # en premier : crée les réseaux
+    (cd gateway && docker compose up -d)            # en premier
     (cd hub && docker compose up -d --build)
     (cd modules/pricing && docker compose up -d --build)
     (cd modules/chatbot && docker compose up -d --build)
 
 Ouvrir http://localhost:8080.
 
+Depuis une version du dépôt où la passerelle créait les réseaux, faire d'abord `docker compose down` dans chaque dossier : ce sont maintenant les modules qui créent le leur.
+
 Caddy n'écoute que sur cette machine. `BIND=0.0.0.0` l'ouvre au réseau, à ne faire qu'une fois l'authentification en place.
 
 ## Gérer les modules
 
-La page http://localhost:8080/hub/modules (« Gérer » dans la sidebar) montre l'état, l'activité sur une heure, la mémoire et le processeur de chaque module. Sans code, elle est en lecture seule. Pour redémarrer, éteindre, allumer et lire les journaux :
+La page http://localhost:8080/hub/modules (« Gérer » dans la sidebar) montre l'état, l'activité (d'une heure à un an), la mémoire et le processeur de chaque module. Sans code, elle est en lecture seule. Pour redémarrer, éteindre, allumer, changer de version et lire les journaux :
 
     npm run admin-code                      # crée le code dans hub/.env
     (cd hub && docker compose up -d)
 
 - Le hub n'a pas accès à Docker. Il passe par le **superviseur** (`gateway/supervisor`), seul à détenir le socket, que les modules ne peuvent pas joindre et qui n'agit que sur les conteneurs étiquetés `atrium.module`.
-- L'activité vient du journal de Caddy, sans adresse IP ni paramètre d'URL. Les préchargements de liens ne sont pas comptés, ni les chargements complets, servis d'abord par le hub.
-- Un module éteint le reste après un redémarrage de la machine.
+- L'activité vient du journal de Caddy, sans adresse IP ni paramètre d'URL. Elle est gardée un an, par heure, dans le volume `atrium-gateway_activity`. Les préchargements automatiques ne sont pas comptés ; un survol de la sidebar l'est, car il demande la vraie page.
+- Un module éteint quitte la sidebar et le reste après un redémarrage de la machine. Un module en panne est grisé.
 - Avec Entra ID, remplacer `isAdmin()` et `signIn()` dans `hub/hub/lib/admin.js` par un contrôle de rôle.
 
 ## Développer
@@ -43,16 +45,34 @@ Il faut pnpm et Caddy installés.
 
 Lancer seulement les modules utiles. Un composant serveur modifié est mis à jour en gardant l'état de la page ; un composant client recharge la page.
 
-## Ajouter un module
+## Ajouter ou retirer un module
 
     npm run create-module -- stock "Stock" --beta
-
-La commande crée le module, l'ajoute à `hub/config/modules.json` et met à jour la passerelle. `--dir=/autre/dossier` le crée hors du dépôt. Puis, avec Docker :
-
-    (cd gateway && docker compose up -d)                  # coupure de moins d'une seconde
     (cd modules/stock && docker compose up -d --build)
 
-Le hub n'a pas à redémarrer. Après une modification manuelle de `modules.json` : `npm run sync-gateway`.
+C'est tout : le module apparaît dans la sidebar dès qu'il tourne, et la quitte quand on l'éteint. La liste vient de Docker, par les étiquettes `atrium.module`, `atrium.label` et `atrium.beta` de son `compose.yaml`. Ni le hub ni Caddy ne redémarrent : le superviseur branche Caddy sur le réseau du module. `--dir=/autre/dossier` crée le module hors du dépôt.
+
+    npm run remove-module -- stock
+
+Arrête le module et le retire. Son code est gardé, sauf avec `--delete`, qui refuse s'il contient des changements absents de git.
+
+`hub/config/modules.json` ne sert plus qu'aux modules externes et au développement sans Docker (un port par module).
+
+## Déployer sans coupure
+
+    npm run deploy -- pricing        # ou hub, ou --dir=../autre/dossier
+
+1. La nouvelle version est construite et numérotée (`atrium-pricing:20261225-134200`).
+2. Elle démarre à l'écart de Caddy. Si elle ne répond pas en 30 secondes, elle est abandonnée et l'ancienne reste en service.
+3. Elle prend le nom que Caddy connaît. L'ancienne finit ses requêtes en cours, 30 secondes au plus, puis s'arrête.
+
+Les fichiers JS de l'ancienne version restent servis une semaine, pour les onglets ouverts. Les cinq dernières versions sont gardées : la page « Gérer » permet d'y revenir, sans coupure non plus. Une version d'un autre contrat (Next ou React différent) est refusée.
+
+`docker compose up -d --build` marche toujours, mais coupe le module quelques secondes. Un module externe garde son propre déploiement.
+
+## Limites par module
+
+512 Mo de mémoire, un processeur et 256 processus, réglés dans `compose.yaml`. Pour en changer : `MEMORY=1g CPUS=2 docker compose up -d`, ou modifier le fichier.
 
 ## Modules internes et externes
 
@@ -111,7 +131,11 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
 - **Pas de collision** : Turbopack identifie chaque fichier par son chemin (`turbopackModuleIds: 'named'`). Le code des apps a des chemins uniques, Next et React ont le même.
 - **Sidebar conservée** : `router.refresh()` et `revalidatePath` redemandent le layout racine au module. `Frame` étant identique partout, React garde la sidebar du hub.
 - **F5 et liens directs** : Caddy envoie les pages complètes au hub, dont la route `[...path]` va chercher le module.
-- **État des modules** : le hub les interroge à travers Caddy et garde la réponse 3 secondes. La sidebar se met à jour toutes les 10 secondes et à chaque navigation.
+- **État des modules** : le hub demande la liste au superviseur, interroge chacun à travers Caddy et garde la réponse 3 secondes. La sidebar se met à jour toutes les 10 secondes et à chaque navigation.
+- **Attente** : `loading.js` est préchargé avec le lien, donc il s'affiche dès le clic, même si la page est lente.
+- **Survol** : passer sur un lien de la sidebar demande la page entière. Une page de module doit donc rester sans effet de bord en lecture.
+- **F5** : un script placé au tout début de la page du hub (`head-start.js`) demande le contenu du module sans attendre React, et précharge ses fichiers. Mesuré avec 80 ms de latence : 460 ms au lieu de 900 la première fois, 220 au lieu de 340 ensuite.
+- **État conservé** : `cacheComponents` dans le hub garde les trois dernières pages en mémoire. On retrouve un formulaire à moitié rempli en revenant, sauf après un F5.
 - **Redéploiement** : chaque build a un identifiant. S'il change pendant qu'un onglet est ouvert, la sidebar propose de recharger.
 
 ## Tests
@@ -122,6 +146,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
     python3 tests/test_isolation.py  # idem, réseau entre modules
     python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
     python3 tests/test_external.py   # idem, modules externes
+    python3 tests/test_deploy.py     # idem, déploiement, versions, découverte
 
 GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la dernière version chaque lundi, une fois le workflow sur la branche par défaut.
 

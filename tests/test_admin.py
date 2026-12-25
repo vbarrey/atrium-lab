@@ -77,7 +77,7 @@ with sync_playwright() as p:
     page.click("#nav-modules")
     tone("ok")
     verdict("side:1" in page.inner_text("nav"), "ouverte depuis la sidebar sans rechargement")
-    verdict(page.locator(f"{card} button").count() == 0, "sans code : aucune action proposée")
+    verdict(page.locator(f"{card} button:has-text('Redémarrer')").count() == 0, "sans code : aucune action proposée")
     verdict(status("/hub/modules/logs?id=pricing") == 403, "sans code : journaux refusés")
 
     page.fill("#code", "mauvais")
@@ -108,12 +108,12 @@ with sync_playwright() as p:
     verdict(inspect(pricing, "{{.State.Status}}") == "running", "éteindre demande confirmation")
     page.click(f"{card} >> text=Oui, éteindre")
     tone("off")
-    link("down")
-    verdict(inspect(pricing, "{{.State.Status}}") == "exited", "éteindre, et la sidebar suit")
+    page.wait_for_selector("#nav-pricing", state="detached")
+    verdict(inspect(pricing, "{{.State.Status}}") == "exited", "éteindre : le module quitte la sidebar")
     page.click(f"{card} >> text=Allumer")
     tone("ok")
     link("ok")
-    verdict(inspect(pricing, "{{.State.Status}}") == "running", "allumer, et la sidebar suit")
+    verdict(inspect(pricing, "{{.State.Status}}") == "running", "allumer : il y revient")
 
     # Rejoue l'action enregistrée, mais sans la session admin.
     started = inspect(pricing, "{{.State.StartedAt}}")

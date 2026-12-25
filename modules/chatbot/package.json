@@ -8,7 +8,7 @@
     "start": "next start chatbot -p 3002"
   },
   "dependencies": {
-    "@atrium-lab/contract": "file:atrium/atrium-lab-contract-1.0.0.tgz",
+    "@atrium-lab/contract": "file:atrium/atrium-lab-contract-1.1.0.tgz",
     "@atrium-lab/frame": "file:atrium/atrium-lab-frame-1.0.0.tgz",
     "next": "16.5.3",
     "react": "19.2.3",

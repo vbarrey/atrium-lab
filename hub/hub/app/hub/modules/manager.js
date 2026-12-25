@@ -1,11 +1,12 @@
 'use client'
 import { useActionState, useCallback, useEffect, useState } from 'react'
 import { externalUrl } from '../../../lib/links'
-import { control, login, logout } from './actions'
+import { changeVersion, control, login, logout } from './actions'
+import History from './history'
 import styles from './modules.module.css'
 
 const number = new Intl.NumberFormat('fr-FR')
-const PENDING = { start: 'Démarrage…', stop: 'Arrêt…', restart: 'Redémarrage…' }
+const PENDING = { start: 'Démarrage…', stop: 'Arrêt…', restart: 'Redémarrage…', version: 'Changement de version…' }
 
 function ago(ms) {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -18,6 +19,7 @@ function ago(ms) {
 // Croise ce que le hub voit (le module répond) et ce que Docker dit.
 function health({ state, container }) {
   if (container && ['exited', 'created'].includes(container.status)) {
+    if (container.outOfMemory) return ['bad', 'Arrêté : mémoire dépassée']
     return container.exitCode && ![137, 143].includes(container.exitCode)
       ? ['bad', `Arrêté après une erreur (code ${container.exitCode})`]
       : ['off', 'Éteint']
@@ -104,11 +106,11 @@ function Module({ module, data, host, refresh }) {
   const [tone, text] = health(module)
   const on = container && !['exited', 'created'].includes(container.status)
 
-  async function run(action) {
+  async function run(action, version) {
     setConfirming(false)
     setError(null)
     setPending(action)
-    const result = await control(id, action).catch(() => ({ error: 'Le hub ne répond pas.' }))
+    const result = await (action === 'version' ? changeVersion(id, version) : control(id, action)).catch(() => ({ error: 'Le hub ne répond pas.' }))
     if (result.error) setError(result.error)
     // Le conteneur est lancé avant que Next ne réponde : on attend un peu.
     for (let i = 0; i < 15; i++) {
@@ -140,7 +142,7 @@ function Module({ module, data, host, refresh }) {
         <span className={styles.status}>{pending ? PENDING[pending] : text}</span>
       </div>
 
-      {activity && <Activity {...activity} now={data.at} />}
+      {activity && <History id={id} live={activity} now={data.at} ago={ago} />}
       {external && (
         <p>
           <a href={externalUrl(module, host)} target="_blank" rel="noopener">Ouvrir {label}</a>
@@ -153,7 +155,10 @@ function Module({ module, data, host, refresh }) {
             <Fact name={on ? 'Allumé depuis' : 'Éteint depuis'}>
               {ago(data.at - Date.parse(on ? container.startedAt : container.finishedAt))}
             </Fact>
-            <Fact name="Mémoire">{container.memory === null ? '–' : `${Math.round(container.memory / 1048576)} Mo`}</Fact>
+            <Fact name="Mémoire">
+              {container.memory === null ? '–' : `${Math.round(container.memory / 1048576)}`}
+              {container.limits.memory && ` / ${Math.round(container.limits.memory / 1048576)}`} Mo
+            </Fact>
             <Fact name="Processeur">{container.cpu === null ? '–' : `${number.format(container.cpu)} %`}</Fact>
             <Fact name="Pannes relancées">{container.restarts}</Fact>
             {!external && <Fact name="Build">{build ?? '–'}</Fact>}
@@ -161,6 +166,9 @@ function Module({ module, data, host, refresh }) {
         </>
       )}
 
+      {data.admin && container && !external && (
+        <Versions list={container.versions} disabled={!!pending} onPick={(version) => run('version', version)} />
+      )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {data.admin && container && (
         <div className={styles.actions}>
@@ -189,21 +197,32 @@ function Fact({ name, children }) {
   return <div><dt>{name}</dt><dd>{children}</dd></div>
 }
 
-function Activity({ perMinute, requests, errors, average, last, now }) {
-  const max = Math.max(4, ...perMinute)
+const day = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+
+function Versions({ list, disabled, onPick }) {
+  const [picked, setPicked] = useState(null)
+  if (list.length < 2) return null
+  const current = list.find((v) => v.current)
   return (
-    <figure className={styles.activity}>
-      <div className={styles.bars} role="img" aria-label={`${requests} requêtes sur la dernière heure`}>
-        {perMinute.map((n, i) => <i key={i} style={{ height: n ? `${Math.max(8, (n / max) * 100)}%` : 0 }} />)}
-      </div>
-      <figcaption>
-        {requests === 0 ? 'Aucune requête depuis une heure' : (
-          <>
-            <b>{number.format(requests)}</b> {requests > 1 ? 'requêtes' : 'requête'} en une heure, {average} ms en moyenne
-            {errors > 0 && <strong>, {errors} en erreur</strong>}. Dernière il y a {ago(now - last)}.
-          </>
-        )}
-      </figcaption>
-    </figure>
+    <details className={styles.versions}>
+      <summary>Versions ({list.length})</summary>
+      <ul>
+        {list.map((v) => (
+          <li key={v.version} data-version={v.version}>
+            <span>{day.format(v.createdAt)}</span>
+            {v.current ? <b>en service</b> : picked === v.version ? (
+              <span className={styles.actions}>
+                <button className={styles.primary} disabled={disabled} onClick={() => { setPicked(null); onPick(v.version) }}>Confirmer</button>
+                <button className={styles.button} onClick={() => setPicked(null)}>Annuler</button>
+              </span>
+            ) : (
+              <button className={styles.button} disabled={disabled} onClick={() => setPicked(v.version)}>
+                {current && v.version < current.version ? 'Revenir à celle-ci' : 'Passer à celle-ci'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

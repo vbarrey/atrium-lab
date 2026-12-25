@@ -35,3 +35,14 @@
 .button:focus-visible, .primary:focus-visible, .danger:focus-visible, .access input:focus-visible, .logs:focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
 .error { color: #b3261e; }
 .logs { max-height: 320px; margin: 16px 0 0; padding: 14px; overflow: auto; border-radius: 8px; background: #101418; color: #f3f5f7; font: 13px/1.6 ui-monospace, monospace; }
+
+.ranges { display: flex; gap: 4px; margin-bottom: 10px; }
+.ranges button { min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 18px; background: none; color: #55606b; font: inherit; font-size: 14px; cursor: pointer; }
+.ranges button[aria-pressed='true'] { background: #101418; color: #fff; }
+.versions { margin-top: 16px; }
+.versions summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.versions summary::before { content: '▸'; margin-right: 8px; }
+.versions[open] summary::before { content: '▾'; }
+.versions ul { list-style: none; margin: 0; padding: 0; }
+.versions li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; min-height: 56px; border-top: 1px solid #e4e8ec; }
+.versions .actions { margin: 0; }

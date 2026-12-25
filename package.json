@@ -7,6 +7,8 @@
     "build:all": "for d in hub modules/*; do (cd $d && pnpm build) || exit 1; done",
     "caddy": "caddy run --config gateway/Caddyfile.local --adapter caddyfile",
     "create-module": "node tools/create-module.mjs",
+    "remove-module": "node tools/remove-module.mjs",
+    "deploy": "node tools/deploy.mjs",
     "link-app": "node tools/link-app.mjs",
     "sync-gateway": "node tools/sync-gateway.mjs",
     "sync-contract": "node tools/sync-contract.mjs",
