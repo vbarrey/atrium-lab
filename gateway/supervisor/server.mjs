@@ -53,6 +53,8 @@ function record(line) {
     return
   }
   // Ni les contrôles d'état du hub, ni les préchargements automatiques des liens.
+  // Pour un module externe, ni ses images, styles et scripts.
+  if (['script', 'style', 'image', 'font', 'manifest'].includes(entry.dest)) return
   if (!entry.module || entry.prefetch || entry.request?.uri?.includes('/atrium-status')) return
   const minute = Math.floor(entry.ts / 60)
   if (!activity.has(entry.module)) activity.set(entry.module, new Map())
@@ -125,7 +127,6 @@ async function describe(container) {
     exitCode: State.ExitCode,
     restarts: RestartCount,
     ...(State.Running ? await usage(container.Id) : { cpu: null, memory: null }),
-    activity: summary(id),
   }
 }
 
@@ -136,6 +137,7 @@ async function find(id) {
 
 async function handle(req) {
   const [, root, id, action] = new URL(req.url, 'http://x').pathname.split('/')
+  if (root === 'activity' && !id) return [200, Object.fromEntries([...activity.keys()].map((m) => [m, summary(m)]))]
   if (root !== 'modules') return [404, { error: 'inconnu' }]
   if (!id && req.method === 'GET') return [200, await Promise.all((await labelled('atrium.module')).map(describe))]
 

@@ -1,6 +1,8 @@
 # Généré depuis hub/config/modules.json par `npm run sync-gateway`.
 services:
   caddy:
+    labels: { atrium.routes: "e3b0c44298fc" }
+    ports: []
     networks:
       pricing: {}
       chatbot: {}

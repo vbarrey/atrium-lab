@@ -1,0 +1,8 @@
+# Rien ici ne parle d'Atrium.
+name: ${NAME:-vieille-app}
+services:
+  web:
+    image: ${NODE_IMAGE:-node:22-slim}
+    command: ["node", "/app/server.mjs"]
+    environment: { BASE: "${BASE:-}", RELATIVE: "${RELATIVE:-}" }
+    volumes: ["./server.mjs:/app/server.mjs:ro"]

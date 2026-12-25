@@ -90,7 +90,7 @@ with sync_playwright() as p:
     verdict(True, "bon code : actions disponibles")
 
     data = json.loads(page.evaluate("fetch('/hub/modules/data').then(r => r.text())"))
-    activity = next(m for m in data["modules"] if m["id"] == "pricing")["container"]["activity"]
+    activity = next(m for m in data["modules"] if m["id"] == "pricing")["activity"]
     verdict(activity["requests"] >= 3, "activité comptée", activity)
     page.click(f"{card} >> text=Journaux")
     page.wait_for_selector(f"{card} pre:has-text('Next.js')")

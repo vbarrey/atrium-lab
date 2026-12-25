@@ -4,8 +4,17 @@
 	auto_https off
 }
 
+(journal) {
+}
+
+(indisponible) {
+}
+
+import generated/sites.local.caddy
+
 :8080 {
-	import ports.caddy
+	import generated/ports.caddy
+	import generated/apps.local.caddy
 
 	@assets path_regexp mod ^/([a-z][a-z0-9-]*)-static/
 	handle @assets {

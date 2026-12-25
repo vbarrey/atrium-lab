@@ -8,7 +8,11 @@ services:
     # Accessible depuis cette machine seulement. Pour ouvrir au réseau, une fois
     # l'authentification en place : BIND=0.0.0.0
     ports: ["${BIND:-127.0.0.1}:8080:80"]
-    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./generated:/etc/caddy/generated:ro
+    # Pour joindre un module externe lancé sur cette machine, hors de Docker.
+    extra_hosts: ["host.docker.internal:host-gateway"]
     logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
     networks:
       hub: { aliases: [gateway] }

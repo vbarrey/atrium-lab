@@ -1,5 +1,6 @@
 'use client'
 import { useActionState, useCallback, useEffect, useState } from 'react'
+import { externalUrl } from '../../../lib/links'
 import { control, login, logout } from './actions'
 import styles from './modules.module.css'
 
@@ -27,7 +28,7 @@ function health({ state, container }) {
   return ['bad', container ? 'Allumé, mais ne répond pas' : 'Ne répond pas']
 }
 
-export default function Manager({ initial }) {
+export default function Manager({ initial, host }) {
   const [data, setData] = useState(initial)
   const [offline, setOffline] = useState(false)
 
@@ -64,7 +65,7 @@ export default function Manager({ initial }) {
         </p>
       )}
       <ul className={styles.list}>
-        {data.modules.map((m) => <Module key={m.id} module={m} data={data} refresh={refresh} />)}
+        {data.modules.map((m) => <Module key={m.id} module={m} data={data} host={host} refresh={refresh} />)}
       </ul>
     </div>
   )
@@ -94,8 +95,8 @@ function Access({ data, refresh }) {
   )
 }
 
-function Module({ module, data, refresh }) {
-  const { id, label, beta, build, container } = module
+function Module({ module, data, host, refresh }) {
+  const { id, label, beta, build, external, container, activity } = module
   const [pending, setPending] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
@@ -113,8 +114,8 @@ function Module({ module, data, refresh }) {
     for (let i = 0; i < 15; i++) {
       await refresh()
       if (result.error || action === 'stop') break
-      const status = await fetch(`/${id}/atrium-status`).catch(() => null)
-      if (status?.ok) break
+      const list = await fetch('/hub/status').then((r) => r.json()).catch(() => [])
+      if (list.find((m) => m.id === id)?.state === 'ok') break
       await new Promise((r) => setTimeout(r, 700))
     }
     await refresh()
@@ -135,12 +136,19 @@ function Module({ module, data, refresh }) {
       <div className={styles.title}>
         <h2>{label}</h2>
         {beta && <small>bêta</small>}
+        {external && <small>externe</small>}
         <span className={styles.status}>{pending ? PENDING[pending] : text}</span>
       </div>
 
+      {activity && <Activity {...activity} now={data.at} />}
+      {external && (
+        <p>
+          <a href={externalUrl(module, host)} target="_blank" rel="noopener">Ouvrir {label}</a>
+          {data.supervised && !container && '. Lancé hors d’Atrium : à piloter depuis son propre projet.'}
+        </p>
+      )}
       {container && (
         <>
-          <Activity {...container.activity} now={data.at} />
           <dl className={styles.facts}>
             <Fact name={on ? 'Allumé depuis' : 'Éteint depuis'}>
               {ago(data.at - Date.parse(on ? container.startedAt : container.finishedAt))}
@@ -148,7 +156,7 @@ function Module({ module, data, refresh }) {
             <Fact name="Mémoire">{container.memory === null ? '–' : `${Math.round(container.memory / 1048576)} Mo`}</Fact>
             <Fact name="Processeur">{container.cpu === null ? '–' : `${number.format(container.cpu)} %`}</Fact>
             <Fact name="Pannes relancées">{container.restarts}</Fact>
-            <Fact name="Build">{build ?? '–'}</Fact>
+            {!external && <Fact name="Build">{build ?? '–'}</Fact>}
           </dl>
         </>
       )}
