@@ -82,16 +82,18 @@ export async function describe(id, container) {
     outOfMemory: State.OOMKilled,
     restarts: RestartCount,
     limits: { memory: HostConfig.Memory || null, cpu: HostConfig.NanoCpus ? HostConfig.NanoCpus / 1e9 : null },
-    versions: await versions(id, Image),
+    // Sans elles plutôt que rien : la page doit rester utilisable si Docker traîne.
+    versions: await Promise.race([versions(id, Image), wait(2000).then(() => [])]),
     ...(State.Running ? await usage(container.Id) : { cpu: null, memory: null }),
   }
 }
 
 // --- Versions ----------------------------------------------------------------
-async function versions(id, current) {
+async function versions(id, current, fresh) {
   const list = []
-  for (const image of await images(`atrium-${id}`)) {
-    const tag = image.RepoTags?.map((t) => t.split(':')[1]).find((t) => /^\d{8}-\d{6}$/.test(t))
+  for (const image of await images(fresh)) {
+    const tag = image.RepoTags?.map((t) => t.split(':'))
+      .find(([name, t]) => name === `atrium-${id}` && /^\d{8}-\d{6}$/.test(t))?.[1]
     if (tag) list.push({ version: tag, createdAt: image.Created * 1000, current: image.Id === current })
   }
   return list.sort((a, b) => b.version.localeCompare(a.version))
@@ -115,7 +117,7 @@ export async function switchVersion(id, version, contract) {
     const container = (await containers()).get(id)
     if (!container) throw new Error('Module inconnu.')
     const old = await json('GET', `/containers/${container.Id}/json`)
-    const target = (await versions(id, old.Image)).find((v) => v.version === version)
+    const target = (await versions(id, old.Image, true)).find((v) => v.version === version)
     if (!target) throw new Error('Version inconnue.')
     if (target.current) throw new Error('Cette version est déjà en service.')
     const [before, after] = await Promise.all([old.Image, `atrium-${id}:${version}`].map((i) => json('GET', `/images/${i}/json`)))

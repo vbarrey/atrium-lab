@@ -28,6 +28,11 @@ saved = {f: f.read_text() for f in GENERATED}
 failures = 0
 
 
+def show_page(page):
+    """Affiche la page quand une attente échoue, pour comprendre depuis la CI."""
+    print("--- page", page.url, "\n", page.inner_text("body")[:1200], "\n---")
+
+
 def verdict(ok, label, detail=""):
     global failures
     failures += not ok
@@ -96,7 +101,11 @@ try:
         page.goto(BASE + "/hub/modules")
         page.fill("#code", CODE)
         page.click("text=Déverrouiller")
-        page.wait_for_selector("[data-module=pricing] >> text=Redémarrer")
+        try:
+            page.wait_for_selector("[data-module=pricing] >> text=Redémarrer")
+        except Exception:
+            show_page(page)
+            raise
 
         for name, address in (("wiki", "http://wiki.localhost:8080/"), ("notes", BASE + "/notes/"), ("docs", BASE + "/docs/"), ("crm", "http://localhost:8102/"), ("erp", "http://localhost:8103/")):
             with context.expect_page() as opened:

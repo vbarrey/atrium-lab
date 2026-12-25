@@ -26,7 +26,17 @@ export const json = async (method, path, options) => {
 }
 const filter = (filters) => encodeURIComponent(JSON.stringify(filters))
 export const labelled = (label) => json('GET', `/containers/json?all=1&filters=${filter({ label: [label] })}`)
-export const images = (name) => json('GET', `/images/json?filters=${filter({ reference: [name] })}`)
+
+// Lister les images peut être lent : un seul appel pour tous les modules, gardé un peu.
+let imagesCache = null
+export function images(fresh = false) {
+  if (fresh || !imagesCache || Date.now() - imagesCache.at > 10000) {
+    const list = json('GET', `/images/json?filters=${filter({ reference: ['atrium-*'] })}`)
+    imagesCache = { at: Date.now(), list }
+    list.catch(() => (imagesCache = null))
+  }
+  return imagesCache.list
+}
 
 // Docker préfixe chaque morceau de journal de 8 octets : type, puis longueur.
 export function* frames(state, chunk) {

@@ -55,5 +55,6 @@ function headStart() {
 }
 
 export default function HeadStart() {
+  if (process.env.NODE_ENV === 'development') return null // sans intérêt en local
   return <script dangerouslySetInnerHTML={{ __html: `(${headStart})()`.replaceAll('</', '<\\/') }} />
 }
