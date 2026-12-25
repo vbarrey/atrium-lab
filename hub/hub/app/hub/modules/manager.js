@@ -2,6 +2,7 @@
 import { useActionState, useCallback, useEffect, useState } from 'react'
 import { externalUrl } from '../../../lib/links'
 import { changeVersion, control, login, logout } from './actions'
+import Errors from './errors'
 import History from './history'
 import styles from './modules.module.css'
 
@@ -69,6 +70,12 @@ export default function Manager({ initial, host }) {
       <ul className={styles.list}>
         {data.modules.map((m) => <Module key={m.id} module={m} data={data} host={host} refresh={refresh} />)}
       </ul>
+      {data.hubCrashes && (
+        <section className={styles.module} data-module="hub">
+          <div className={styles.title}><h2>Hub</h2></div>
+          <Errors id="hub" summary={data.hubCrashes} admin={data.admin} now={data.at} ago={ago} refresh={refresh} />
+        </section>
+      )}
     </div>
   )
 }
@@ -98,7 +105,7 @@ function Access({ data, refresh }) {
 }
 
 function Module({ module, data, host, refresh }) {
-  const { id, label, beta, build, external, container, activity } = module
+  const { id, label, beta, build, external, container, activity, crashes } = module
   const [pending, setPending] = useState(null)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
@@ -166,6 +173,7 @@ function Module({ module, data, host, refresh }) {
         </>
       )}
 
+      {crashes && <Errors id={id} summary={crashes} admin={data.admin} now={data.at} ago={ago} refresh={refresh} />}
       {data.admin && container && !external && (
         <Versions list={container.versions} disabled={!!pending} onPick={(version) => run('version', version)} />
       )}

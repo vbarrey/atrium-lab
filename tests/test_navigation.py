@@ -266,6 +266,10 @@ def main(page):
     crashed("lien direct vers une page qui plante", "PLANTÉ", reloads=1)
     click("#nav-chatbot")
     check("et on en sort par la sidebar", "MODULE CHATBOT")
+    if not DOCKER:
+        page.wait_for_timeout(2500)
+        log = (ROOT / "hub.log").read_text()
+        verdict("[navigateur]" in log and "panne au rendu" in log, "erreurs affichées dans le terminal du hub", log[-400:])
 
     print("\n-- État des modules")
     state = lambda name, value: page.wait_for_selector(f"#nav-{name}[data-state={value}]", timeout=25000)

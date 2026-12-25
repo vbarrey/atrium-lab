@@ -31,6 +31,7 @@ La page http://localhost:8080/hub/modules (« Gérer » dans la sidebar) montre 
 
 - Le hub n'a pas accès à Docker. Il passe par le **superviseur** (`gateway/supervisor`), seul à détenir le socket, que les modules ne peuvent pas joindre et qui n'agit que sur les conteneurs étiquetés `atrium.module`.
 - L'activité vient du journal de Caddy, sans adresse IP ni paramètre d'URL. Elle est gardée un an, par heure, dans le volume `atrium-gateway_activity`. Les préchargements automatiques ne sont pas comptés ; un survol de la sidebar l'est, car il demande la vraie page.
+- **Erreurs JavaScript des navigateurs** : le hub les capte pour tous les modules internes, qui n'ont rien à ajouter. Elles sont regroupées et gardées 30 jours (50 par module). Leur nombre est visible de tous, le détail demande le code. Les paramètres d'URL sont retirés, mais un message d'erreur peut contenir ce que le module y a mis : ne pas y écrire de données personnelles. Sans Docker, elles s'affichent dans le terminal du hub.
 - Un module éteint quitte la sidebar et le reste après un redémarrage de la machine. Un module en panne est grisé.
 - Avec Entra ID, remplacer `isAdmin()` et `signIn()` dans `hub/hub/lib/admin.js` par un contrôle de rôle.
 
@@ -146,6 +147,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
     DOCKER=1 npm test                # conteneurs déjà lancés
     python3 tests/test_isolation.py  # idem, réseau entre modules
     python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
+    python3 tests/test_errors.py     # idem, erreurs des navigateurs
     python3 tests/test_external.py   # idem, modules externes
     python3 tests/test_deploy.py     # idem, déploiement, versions, découverte
 
@@ -159,4 +161,5 @@ GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la
 - Les modules ne se joignent pas directement, mais peuvent passer par Caddy comme n'importe quel client.
 - **Pas d'authentification**, sauf un code partagé pour gérer les modules : ne pas exposer. Chaque module devra vérifier l'identité lui-même.
 - Le CSS global d'un module s'applique à toute la page : préférer les CSS modules.
+- L'emplacement d'une erreur de navigateur désigne le fichier compilé, pas le code source. Les modules externes, qui ont leur propre page, ne sont pas couverts.
 - Coût en JS des réglages du contrat : environ 6 Ko compressés sur 290, mesuré sur un module avec recharts, date-fns, lucide et valibot.

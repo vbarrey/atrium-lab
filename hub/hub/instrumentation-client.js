@@ -1,3 +1,8 @@
+import { listen } from './lib/report'
+
+// Avant React, pour ne rater aucune erreur.
+listen()
+
 // Développement uniquement : fait marcher `next dev` à travers le hub.
 if (process.env.NODE_ENV === 'development') {
   const modules = new Map() // id du module -> fichiers JS chargés et leur contenu

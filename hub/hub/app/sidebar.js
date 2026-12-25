@@ -2,9 +2,10 @@
 import Link from 'next/link'
 import HoverLink from './hover-link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { string } from 'valibot'
 import { externalUrl } from '../lib/links'
+import { builds } from '../lib/report'
 
 const BADGES = { down: 'indisponible', outdated: 'à mettre à jour' }
 
@@ -12,7 +13,6 @@ const BADGES = { down: 'indisponible', outdated: 'à mettre à jour' }
 // onglet est ouvert : leur ancien code est peut-être encore en mémoire.
 function useModules(initial, pathname) {
   const [modules, setModules] = useState(initial)
-  const builds = useRef(new Map())
   const [updated, setUpdated] = useState(() => new Set())
 
   useEffect(() => {
@@ -26,8 +26,8 @@ function useModules(initial, pathname) {
       setModules(next)
       for (const { id, build } of next) {
         if (!build) continue
-        if (!builds.current.has(id)) builds.current.set(id, build)
-        else if (builds.current.get(id) !== build) setUpdated((set) => new Set(set).add(id))
+        if (!builds.has(id)) builds.set(id, build)
+        else if (builds.get(id) !== build) setUpdated((set) => new Set(set).add(id))
       }
     }
     refresh()
