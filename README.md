@@ -130,6 +130,7 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
 - **Navigation fluide** : Next recharge la page si l'autre app a un `deploymentId` différent. Il est ici commun, et dérivé du contrat.
 - **Pas de collision** : Turbopack identifie chaque fichier par son chemin (`turbopackModuleIds: 'named'`). Le code des apps a des chemins uniques, Next et React ont le même.
 - **Sidebar conservée** : `router.refresh()` et `revalidatePath` redemandent le layout racine au module. `Frame` étant identique partout, React garde la sidebar du hub.
+- **Page qui plante** : `hub/hub/app/error.js` couvre tous les modules, qui n'ont rien à ajouter. Le message remplace la page, la sidebar et l'état des autres modules restent. `Frame` garde l'emplacement de page du hub, sinon la protection disparaît après un F5 ou un `router.refresh()`. Un module peut ajouter son propre `error.js` pour n'en perdre qu'une partie.
 - **F5 et liens directs** : Caddy envoie les pages complètes au hub, dont la route `[...path]` va chercher le module.
 - **État des modules** : le hub demande la liste au superviseur, interroge chacun à travers Caddy et garde la réponse 3 secondes. La sidebar se met à jour toutes les 10 secondes et à chaque navigation.
 - **Attente** : `loading.js` est préchargé avec le lien, donc il s'affiche dès le clic, même si la page est lente.

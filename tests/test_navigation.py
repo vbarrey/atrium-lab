@@ -212,6 +212,61 @@ def main(page):
     extra = [u for u in requests if "atrium-status" in u or "_rsc" not in u][1:]
     verdict(not extra, "aucune requête de vérification avant le contenu", extra)
 
+    print("\n-- Erreurs JavaScript dans un module")
+    if MODE == "dev":  # la fenêtre d'erreur de Next recouvre la page en dev
+        page.add_init_script("document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'nextjs-portal{display:none}'; document.head.append(s) })")
+
+    def crashed(label, *expected, reloads=0):
+        """L'erreur est voulue : seuls comptent l'affichage et l'absence de rechargement."""
+        page.wait_for_timeout(600)
+        errors.clear()
+        check(label, *expected, "SIDEBAR HUB", reloads=reloads)
+
+    def open_failures():
+        click("#nav-pricing")
+        page.wait_for_selector("#p-err", timeout=WAIT)
+        click("#p-err")
+        page.wait_for_selector("#alive", timeout=WAIT)
+        documents.clear()
+
+    page.goto(BASE + "/chatbot")
+    check("départ sur chatbot", "MODULE CHATBOT", reloads=1)
+    page.wait_for_timeout(1500)
+    click("#side"), click("#ask")
+    check("un état à garder dans chatbot", "Bonjour depuis le chatbot", "side:1")
+    open_failures()
+    for selector, label in (("#e-event", "dans un clic"), ("#e-promise", "dans une promesse"), ("#e-action", "dans une Server Action")):
+        click(selector)
+        page.wait_for_timeout(300)
+        click("#alive")
+        crashed(f"erreur {label} : la page reste utilisable", "ERREURS VOLONTAIRES", "vivant:")
+    for selector, label in (("#e-render", "au rendu"), ("#e-effect", "dans un effet"), ("#e-layout", "dans le layout du module"), ("#e-server", "du serveur")):
+        click(selector)
+        crashed(f"erreur {label} : message à la place de la page", "PLANTÉ", "side:1", "actif:pricing")
+        if selector == "#e-layout":
+            click("#retry")
+            check("Réessayer relance le module", "ERREURS VOLONTAIRES", "side:1")
+            click("#e-layout")
+            crashed("puis nouvelle erreur", "PLANTÉ")
+        click("#nav-chatbot")
+        check("  l'autre module a gardé son état", "MODULE CHATBOT", "Bonjour depuis le chatbot", "side:1")
+        open_failures()
+    click("#p-home")
+    page.wait_for_selector("#refresh", timeout=WAIT)
+    renders = int(page.inner_text("#renders"))
+    click("#refresh")
+    page.wait_for_function("n => +document.querySelector('#renders').innerText > n", arg=renders, timeout=WAIT)
+    click("#p-err")
+    page.wait_for_selector("#alive", timeout=WAIT)
+    click("#e-render")
+    crashed("toujours protégé après router.refresh()", "PLANTÉ", "side:1")
+    page.go_back()
+    check("Précédent sort de l'erreur", "MODULE PRICING", "side:1")
+    page.goto(BASE + "/pricing/erreur/serveur")
+    crashed("lien direct vers une page qui plante", "PLANTÉ", reloads=1)
+    click("#nav-chatbot")
+    check("et on en sort par la sidebar", "MODULE CHATBOT")
+
     print("\n-- État des modules")
     state = lambda name, value: page.wait_for_selector(f"#nav-{name}[data-state={value}]", timeout=25000)
     verdict("bêta" in page.inner_text("#nav-chatbot"), "badge bêta", page.inner_text("#nav-chatbot"))

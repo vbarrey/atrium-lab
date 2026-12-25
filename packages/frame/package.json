@@ -1,6 +1,6 @@
 {
   "name": "@atrium-lab/frame",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cadre de page partagé par le hub et les modules. Changer sa version oblige à tout redéployer.",
   "type": "module",
   "exports": "./index.js",

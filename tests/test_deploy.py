@@ -107,6 +107,9 @@ registry = ROOT / "hub/config/modules.json"
 saved = {f: f.read_text() for f in (registry, *(ROOT / "gateway/generated").iterdir(), ROOT / "gateway/compose.override.yaml")}
 demo = ROOT / "modules/demo-auto"
 try:
+    # Un test précédent a pu recréer Caddy : il lui faut une ou deux secondes pour retrouver les modules.
+    if not until(lambda: all(get(p, {"rsc": "1"})[0] == 200 for p in ("/pricing", "/chatbot"))):
+        raise SystemExit("Les modules ne répondent pas.")
     print("\n-- Limites")
     limits = run("docker", "inspect", "-f", "{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}", container(PRICING)).stdout.split()
     verdict(limits == ["536870912", "1000000000", "256"], "512 Mo, un processeur, 256 processus", limits)
