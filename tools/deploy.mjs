@@ -39,7 +39,13 @@ const running = () => read('compose', 'ps', '-q', service).split('\n').filter(Bo
 
 // 1. Construire. L'image en service fournit les anciens fichiers JS.
 const [old] = running()
-const oldImage = old && read('inspect', '-f', '{{.Image}}', old)
+const latest = `${image}:latest`
+const rescue = `${image}:avant-deploiement`
+// Un `docker compose build` a pu remplacer l'image du conteneur en service : Docker
+// l'a alors supprimée. On s'en passe, sans pouvoir revenir à cette version-là.
+const oldImage = old && attempt('image', 'inspect', '-f', '{{.Id}}', read('inspect', '-f', '{{.Image}}', old))
+if (old && !oldImage) console.warn("L'image en service n'existe plus (reconstruite entre-temps ?) : cette version ne sera pas proposée en retour arrière.")
+attempt('tag', latest, rescue) // pour la remettre si la nouvelle version échoue
 if (oldImage) {
   const tags = read('image', 'inspect', '-f', '{{join .RepoTags " "}}', oldImage)
   // Lancée par `docker compose up`, elle n'a pas de numéro : on lui en donne un.
@@ -48,7 +54,10 @@ if (oldImage) {
   }
 }
 const node = process.env.NODE_IMAGE ? ['--build-arg', `NODE_IMAGE=${process.env.NODE_IMAGE}`] : []
-const previous = oldImage ? ['--build-arg', `PREVIOUS=${read('image', 'inspect', '-f', '{{index .RepoTags 0}}', oldImage)}`] : []
+const versionsKept = () =>
+  read('image', 'ls', '--format', '{{.Tag}}', image).split('\n').filter((t) => /^\d{8}-\d{6}$/.test(t)).sort().reverse()
+const previousTag = oldImage ? read('image', 'inspect', '-f', '{{index .RepoTags 0}}', oldImage) : versionsKept().map((t) => `${image}:${t}`)[0]
+const previous = previousTag ? ['--build-arg', `PREVIOUS=${previousTag}`] : []
 show('build', '-q', '-t', `${image}:${version}`, '--build-arg', `ATRIUM_BUILD=${version}`, ...node, ...previous, ...args, '.')
 read('tag', `${image}:${version}`, `${image}:latest`)
 
@@ -77,8 +86,9 @@ if (!old) {
     read('network', 'connect', '--alias', `module-${id}`, '--alias', service, network, created)
   } catch (error) {
     attempt('rm', '-f', created)
-    read('tag', oldImage, `${image}:latest`)
+    attempt('tag', oldImage || rescue, latest)
     attempt('rmi', `${image}:${version}`)
+    attempt('rmi', rescue)
     console.error(error.message)
     process.exit(1)
   }
@@ -87,6 +97,6 @@ if (!old) {
 }
 
 // 4. Ne garder que les dernières versions.
-const versions = read('image', 'ls', '--format', '{{.Tag}}', image).split('\n').filter((t) => /^\d{8}-\d{6}$/.test(t)).sort().reverse()
-for (const tag of versions.slice(KEEP)) attempt('rmi', `${image}:${tag}`)
+attempt('rmi', rescue)
+for (const tag of versionsKept().slice(KEEP)) attempt('rmi', `${image}:${tag}`)
 console.log(`« ${id} » : version ${version} en service.`)

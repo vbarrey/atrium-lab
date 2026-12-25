@@ -120,7 +120,11 @@ export async function switchVersion(id, version, contract) {
     const target = (await versions(id, old.Image, true)).find((v) => v.version === version)
     if (!target) throw new Error('Version inconnue.')
     if (target.current) throw new Error('Cette version est déjà en service.')
-    const [before, after] = await Promise.all([old.Image, `atrium-${id}:${version}`].map((i) => json('GET', `/images/${i}/json`)))
+    const [before, after] = await Promise.all([
+      // Reconstruite entre-temps, l'image en service peut avoir disparu.
+      json('GET', `/images/${old.Image}/json`).catch(() => ({ Config: {} })),
+      json('GET', `/images/atrium-${id}:${version}/json`),
+    ])
 
     const network = `atrium-${id}`
     const others = Object.entries(old.NetworkSettings.Networks).filter(([name]) => name !== network)

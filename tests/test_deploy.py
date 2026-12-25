@@ -134,6 +134,17 @@ try:
     limits = run("docker", "inspect", "-f", "{{.HostConfig.Memory}}", container(PRICING)).stdout.strip()
     verdict(limits == "536870912", "limites conservées", limits)
 
+    print("\n-- Image en service supprimée par une reconstruction")
+    # Il ne lui reste que le nom « latest », que la reconstruction lui prend.
+    in_use = run("docker", "inspect", "-f", "{{.Image}}", container(PRICING)).stdout.strip()
+    tags = run("docker", "image", "inspect", "-f", '{{join .RepoTags " "}}', in_use).stdout.split()
+    run("docker", "rmi", *[t for t in tags if not t.endswith(":latest")])
+    (source / "pricing/note.txt").write_text("autre image")
+    node = ["--build-arg", f"NODE_IMAGE={os.environ['NODE_IMAGE']}"] if os.environ.get("NODE_IMAGE") else []
+    run("docker", "build", "-q", "-t", "atrium-pricing:latest", *node, *BUILD, ".", cwd=source)
+    result = run("npm", "run", "-s", "deploy", "--", "pricing", f"--dir={source}", *BUILD, check=False)
+    verdict(result.returncode == 0 and "en service" in result.stdout, "le déploiement marche quand même", result.stderr[-900:])
+
     print("\n-- Version cassée")
     broken = work / "broken"
     shutil.copytree(source, broken)
