@@ -1,7 +1,9 @@
+import { routeChunks } from './lib/chunks'
 import { listen } from './lib/report'
 
 // Avant React, pour ne rater aucune erreur.
 listen()
+routeChunks()
 
 // Développement uniquement : fait marcher `next dev` à travers le hub.
 if (process.env.NODE_ENV === 'development') {

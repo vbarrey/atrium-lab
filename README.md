@@ -140,10 +140,21 @@ Change le contrat, les `package.json` et les lockfiles de toutes les apps du dé
 - **État conservé** : `cacheComponents` dans le hub garde les trois dernières pages en mémoire. On retrouve un formulaire à moitié rempli en revenant, sauf après un F5.
 - **Redéploiement** : chaque build a un identifiant. S'il change pendant qu'un onglet est ouvert, la sidebar propose de recharger.
 
+## Styles et librairies
+
+Chaque module choisit les siens. Trois exemples sont testés ensemble : `ventes` (Tailwind, Radix, recharts), `stock` (MUI) et `support` (Bootstrap, avec son JavaScript). La sidebar est en Tailwind et Radix, dans une autre version.
+
+- **CSS** : le plugin `@atrium-lab/contract/postcss`, dans le `postcss.config.mjs` de chaque app, enferme ses styles dans un `@scope`. Ils s'appliquent seulement quand le module est affiché, jamais dans la sidebar, y compris ceux des librairies importées. Le build échoue si le plugin manque.
+- **Styles créés en JavaScript** (MUI, Emotion, styled-components) : ajouter `atriumStylis('<module>')` du contrat au cache Emotion. Voir `modules/stock/stock/app/stock/theme.js`. Sans lui, `CssBaseline` déborde.
+- **Sidebar** : elle repart de zéro (`all: initial`) et ses tailles sont en px, car un module peut changer la taille de base de la page.
+- **`import()` et `next/dynamic`** : `hub/hub/lib/chunks.js` demande les fichiers au bon module.
+- Ne rien ajouter au layout racine du hub ou d'un module, pas même `<head>` : les deux doivent rester identiques.
+
 ## Tests
 
     npm run build:all && npm test    # production
     npm run test:dev                 # next dev et rechargement à chaud
+    npm run test:styles              # étanchéité des styles et des librairies
     DOCKER=1 npm test                # conteneurs déjà lancés
     python3 tests/test_isolation.py  # idem, réseau entre modules
     python3 tests/test_admin.py      # idem, page Modules (demande un code admin)
@@ -160,6 +171,8 @@ GitHub Actions lance le tout à chaque push. « Compatibilité Next » essaie la
 - Un redéploiement est détecté en 10 secondes environ. D'ici là, un onglet ouvert peut mélanger ancien et nouveau code.
 - Les modules ne se joignent pas directement, mais peuvent passer par Caddy comme n'importe quel client.
 - **Pas d'authentification**, sauf un code partagé pour gérer les modules : ne pas exposer. Chaque module devra vérifier l'identité lui-même.
-- Le CSS global d'un module s'applique à toute la page : préférer les CSS modules.
+- Une librairie présente dans la même version chez plusieurs apps n'est chargée qu'une fois, avec un seul état. Un réglage global (`dayjs.locale('en')`, `axios.defaults`) vaut donc pour tous les modules : préférer `dayjs().locale('fr')` ou `axios.create()`.
+- Le CSS repose sur `@scope` : Chrome et Edge 118, Safari 17.4, Firefox 146. Avant, les pages s'affichent sans style.
+- Un module peut encore toucher la page en JavaScript (`document.body`, écouteurs globaux). Une librairie sans React, comme le JS de Bootstrap, doit tout remettre en place dans le nettoyage de `useEffect`.
 - L'emplacement d'une erreur de navigateur désigne le fichier compilé, pas le code source. Les modules externes, qui ont leur propre page, ne sont pas couverts.
 - Coût en JS des réglages du contrat : environ 6 Ko compressés sur 290, mesuré sur un module avec recharts, date-fns, lucide et valibot.

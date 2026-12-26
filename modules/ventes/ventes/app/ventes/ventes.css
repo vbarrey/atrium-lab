@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+/* Mêmes noms de variables que la sidebar du hub, comme avec deux projets shadcn. */
+:root {
+  --background: #f6f8f7;
+  --foreground: #10231c;
+  --card: #ffffff;
+  --muted: #5b6f66;
+  --primary: #0b7a55;
+  --primary-foreground: #ffffff;
+  --accent: #dff3ea;
+  --border: #d5e0da;
+  --radius: 14px;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --radius-md: var(--radius);
+}
+@layer base {
+  body { @apply bg-background text-foreground; }
+  h1 { @apply text-2xl font-semibold; }
+  a { @apply text-primary underline; }
+}

@@ -1,0 +1,10 @@
+/* atrium: global. Place de la sidebar et du contenu, seul style du hub qui touche les modules. */
+@layer atrium {
+  /* La sidebar ne reprend rien de la page : ni police, ni couleur, ni taille de texte. */
+  .atrium-nav { all: initial; display: block; box-sizing: border-box; border: 0 solid; font-size: 16px; }
+}
+html body { margin: 0; }
+html body > main { min-width: 0; padding: 24px; }
+@media (min-width: 768px) {
+  html body > main { margin-left: 256px; }
+}

@@ -19,6 +19,7 @@ jobs:
       - run: npm run install:all
       - run: npm run build:all
       - run: npm test
+      - run: npm run test:styles
 
   dev:
     runs-on: ubuntu-latest
@@ -28,6 +29,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: npm run install:all
       - run: npm run test:dev
+      - run: MODE=dev npm run test:styles
 
   docker:
     runs-on: ubuntu-latest
