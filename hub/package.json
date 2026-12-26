@@ -8,11 +8,17 @@
     "start": "next start hub -p 3000"
   },
   "dependencies": {
-    "@atrium-lab/contract": "file:atrium/atrium-lab-contract-1.1.0.tgz",
-    "@atrium-lab/frame": "file:atrium/atrium-lab-frame-1.0.0.tgz",
+    "@atrium-lab/contract": "file:atrium/atrium-lab-contract-1.3.0.tgz",
+    "@atrium-lab/frame": "file:atrium/atrium-lab-frame-1.1.0.tgz",
+    "@tailwindcss/postcss": "^4.3.5",
+    "clsx": "^2.1.1",
+    "dayjs": "^1.11.23",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "radix-ui": "^1.10.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "tailwindcss": "^4.3.5",
     "valibot": "1.1.0"
   }
 }

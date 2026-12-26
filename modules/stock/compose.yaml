@@ -1,0 +1,24 @@
+name: atrium-stock
+services:
+  app:
+    image: atrium-stock:latest
+    build:
+      context: .
+      args: { NODE_IMAGE: "${NODE_IMAGE:-node:22-slim}" }
+    restart: unless-stopped
+    # C'est ce qui fait apparaître le module dans la sidebar, tant qu'il tourne.
+    labels:
+      atrium.module: stock
+      atrium.label: "Stock"
+    # Un module qui s'emballe ne doit pas étouffer les autres.
+    mem_limit: ${MEMORY:-512m}
+    cpus: ${CPUS:-1}
+    pids_limit: 256
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+    networks:
+      # Caddy envoie /stock vers "module-stock". Aucun port n'est publié, et les
+      # autres modules ne sont pas sur ce réseau.
+      gateway: { aliases: [module-stock] }
+      default: {} # réseau privé, pour une base de données par exemple
+networks:
+  gateway: { name: atrium-stock } # le superviseur y branche Caddy

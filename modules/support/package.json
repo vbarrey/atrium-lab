@@ -1,0 +1,20 @@
+{
+  "name": "@atrium-lab/support",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "next dev support -p 3005",
+    "build": "next build support",
+    "start": "next start support -p 3005"
+  },
+  "dependencies": {
+    "@atrium-lab/contract": "file:atrium/atrium-lab-contract-1.3.0.tgz",
+    "@atrium-lab/frame": "file:atrium/atrium-lab-frame-1.1.0.tgz",
+    "@popperjs/core": "^2.11.8",
+    "bootstrap": "^5.3.9",
+    "dayjs": "^1.11.23",
+    "next": "16.5.3",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}

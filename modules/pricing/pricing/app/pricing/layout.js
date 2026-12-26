@@ -24,7 +24,8 @@ export default function Layout({ children }) {
         <Link id="p-lent" href="/pricing/lent">lente</Link>{' '}
         <Link id="p-404" href="/pricing/item/404">
           404
-        </Link>
+        </Link>{' '}
+        <Link id="p-err" href="/pricing/erreur">erreurs</Link>
       </p>
       {children}
     </Provider>

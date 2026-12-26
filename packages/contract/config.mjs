@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { CONTRACT, FRAME, NEXT, REACT } from './version.mjs'
 
@@ -17,10 +17,20 @@ function checkVersions(root) {
   }
 }
 
+// Sans ce réglage, le CSS du module déborderait sur la sidebar et les autres modules.
+function checkStyles(name, dir) {
+  const file = ['mjs', 'js', 'cjs', 'json'].map((ext) => path.join(dir, `postcss.config.${ext}`)).find(existsSync)
+  const text = file ? readFileSync(file, 'utf8') : ''
+  if (!text.includes('@atrium-lab/contract/postcss') || !new RegExp(`name['"]?\\s*:\\s*['"]${name}['"]`).test(text)) {
+    throw new Error(`Contrat Atrium : ajouter '@atrium-lab/contract/postcss': { name: '${name}' } en dernier dans ${dir}/postcss.config.mjs.`)
+  }
+}
+
 // export default atrium({ name: 'pricing', dir: import.meta.dirname })
 export function atrium({ name, dir, ...config }) {
   const root = path.join(dir, '..')
   checkVersions(root)
+  checkStyles(name, dir)
   // Identifie ce build, pour repérer les onglets restés sur l'ancien.
   process.env.ATRIUM_BUILD ||= process.env.NODE_ENV === 'development' ? 'dev' : Date.now().toString(36)
 

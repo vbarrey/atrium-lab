@@ -1,4 +1,7 @@
 [
   { "id": "pricing", "label": "Pricing", "port": 3001 },
-  { "id": "chatbot", "label": "Chatbot", "port": 3002, "beta": true }
+  { "id": "chatbot", "label": "Chatbot", "port": 3002, "beta": true },
+  { "id": "ventes", "label": "Ventes", "port": 3003 },
+  { "id": "stock", "label": "Stock", "port": 3004 },
+  { "id": "support", "label": "Support", "port": 3005 }
 ]

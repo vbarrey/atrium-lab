@@ -3,5 +3,8 @@ map {re.mod.1} {module_port} {
 	hub 3000
 	pricing 3001
 	chatbot 3002
+	ventes 3003
+	stock 3004
+	support 3005
 	default 1
 }

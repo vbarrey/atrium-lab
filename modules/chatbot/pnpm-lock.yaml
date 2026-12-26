@@ -11,11 +11,11 @@ importers:
   .:
     dependencies:
       '@atrium-lab/contract':
-        specifier: file:atrium/atrium-lab-contract-1.1.0.tgz
-        version: file:atrium/atrium-lab-contract-1.1.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
+        specifier: file:atrium/atrium-lab-contract-1.3.0.tgz
+        version: file:atrium/atrium-lab-contract-1.3.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.1.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
       '@atrium-lab/frame':
-        specifier: file:atrium/atrium-lab-frame-1.0.0.tgz
-        version: file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
+        specifier: file:atrium/atrium-lab-frame-1.1.0.tgz
+        version: file:atrium/atrium-lab-frame-1.1.0.tgz(react@19.2.3)
       next:
         specifier: 16.5.3
         version: 16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -31,17 +31,17 @@ importers:
 
 packages:
 
-  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.1.0.tgz':
-    resolution: {integrity: sha512-G2O38PUwzM6Pe+yAsomYxJiq1OblAg6o40PDoFJ8R8UabAPXzVAEVnoXGuEOqyRiJfrsaw+ZwuMusjxHFybU0A==, tarball: file:atrium/atrium-lab-contract-1.1.0.tgz}
-    version: 1.1.0
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.3.0.tgz':
+    resolution: {integrity: sha512-M8lJ0Kfq4pxtAkSBNMNeLjlzJJQe3FvF4oOInclfS8uauxQyvf3plVD6zEWWN1WQGWa66m/3eC5iA3iNvLaj6A==, tarball: file:atrium/atrium-lab-contract-1.3.0.tgz}
+    version: 1.3.0
     peerDependencies:
-      '@atrium-lab/frame': 1.0.0
+      '@atrium-lab/frame': 1.1.0
       next: 16.5.3
       react: 19.2.3
 
-  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz':
-    resolution: {integrity: sha512-PH7lUA5zMxecTRdFEFy+AIV3LOk40uczjqUZG5aiUi/gQkdlmzPoBOHrPxos5vJJZgwuBhIZliWqaEYTSaDyNA==, tarball: file:atrium/atrium-lab-frame-1.0.0.tgz}
-    version: 1.0.0
+  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.1.0.tgz':
+    resolution: {integrity: sha512-t+a6E2zuAz+NlbGqHIItQ9erI7HTRP5bD+huIcZ6YzkIFUGIm0VzqmRiHFemg8uGzmY3cZpUa3Zo05MiEs493Q==, tarball: file:atrium/atrium-lab-frame-1.1.0.tgz}
+    version: 1.1.0
     peerDependencies:
       react: '>=19'
 
@@ -401,13 +401,13 @@ packages:
 
 snapshots:
 
-  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.1.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)':
+  '@atrium-lab/contract@file:atrium/atrium-lab-contract-1.3.0.tgz(@atrium-lab/frame@file:atrium/atrium-lab-frame-1.1.0.tgz(react@19.2.3))(next@16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@atrium-lab/frame': file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)
+      '@atrium-lab/frame': file:atrium/atrium-lab-frame-1.1.0.tgz(react@19.2.3)
       next: 16.5.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react: 19.2.3
 
-  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.0.0.tgz(react@19.2.3)':
+  '@atrium-lab/frame@file:atrium/atrium-lab-frame-1.1.0.tgz(react@19.2.3)':
     dependencies:
       react: 19.2.3
 

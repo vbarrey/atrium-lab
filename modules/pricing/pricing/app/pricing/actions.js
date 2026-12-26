@@ -15,3 +15,7 @@ export async function bump() {
 export async function getVersion() {
   return version
 }
+
+export async function fail() {
+  throw new Error("panne d'une action")
+}

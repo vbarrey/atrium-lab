@@ -34,6 +34,18 @@ export async function changeVersion(id, version) {
   }
 }
 
+// Une fois corrigées, pour repartir d'une liste vide.
+export async function clearErrors(id) {
+  if (!(await isAdmin())) return { error: 'Session expirée, saisis à nouveau le code.' }
+  if (id !== 'hub' && !(await getModules()).some((m) => m.id === id)) return { error: 'Module inconnu.' }
+  try {
+    await supervisor(`/errors/${id}`, { method: 'DELETE' })
+    return { ok: true }
+  } catch (error) {
+    return { error: error.message }
+  }
+}
+
 export async function login(_, form) {
   return (await signIn(form.get('code') ?? '')) ? { ok: true } : { error: 'Code incorrect.' }
 }

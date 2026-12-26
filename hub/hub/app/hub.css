@@ -1,4 +1,34 @@
-.atrium-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.atrium-nav [aria-disabled] { opacity: 0.5; cursor: not-allowed; }
-.atrium-nav small { padding: 1px 6px; border-radius: 8px; background: #eee; color: #333; }
-.atrium-update { flex-basis: 100%; margin: 0; }
+@layer atrium, theme, base, components, utilities;
+@import 'tailwindcss';
+
+/* En px et non en rem : un module peut changer la taille de base de la page. */
+@theme {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #16181d;
+  --muted: #6a7280;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --accent: #eeedfd;
+  --border: #e3e5ea;
+  --radius: 8px;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --radius-md: var(--radius);
+}
+@layer base {
+  body { @apply bg-background text-foreground; }
+}

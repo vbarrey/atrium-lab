@@ -107,6 +107,9 @@ registry = ROOT / "hub/config/modules.json"
 saved = {f: f.read_text() for f in (registry, *(ROOT / "gateway/generated").iterdir(), ROOT / "gateway/compose.override.yaml")}
 demo = ROOT / "modules/demo-auto"
 try:
+    # Un test précédent a pu recréer Caddy : il lui faut une ou deux secondes pour retrouver les modules.
+    if not until(lambda: all(get(p, {"rsc": "1"})[0] == 200 for p in ("/pricing", "/chatbot"))):
+        raise SystemExit("Les modules ne répondent pas.")
     print("\n-- Limites")
     limits = run("docker", "inspect", "-f", "{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}", container(PRICING)).stdout.split()
     verdict(limits == ["536870912", "1000000000", "256"], "512 Mo, un processeur, 256 processus", limits)
@@ -130,6 +133,17 @@ try:
     verdict(new_files > old_files, "les fichiers JS de l'ancienne version restent servis", old_files - new_files)
     limits = run("docker", "inspect", "-f", "{{.HostConfig.Memory}}", container(PRICING)).stdout.strip()
     verdict(limits == "536870912", "limites conservées", limits)
+
+    print("\n-- Image en service supprimée par une reconstruction")
+    # Il ne lui reste que le nom « latest », que la reconstruction lui prend.
+    in_use = run("docker", "inspect", "-f", "{{.Image}}", container(PRICING)).stdout.strip()
+    tags = run("docker", "image", "inspect", "-f", '{{join .RepoTags " "}}', in_use).stdout.split()
+    run("docker", "rmi", *[t for t in tags if not t.endswith(":latest")])
+    (source / "pricing/note.txt").write_text("autre image")
+    node = ["--build-arg", f"NODE_IMAGE={os.environ['NODE_IMAGE']}"] if os.environ.get("NODE_IMAGE") else []
+    run("docker", "build", "-q", "-t", "atrium-pricing:latest", *node, *BUILD, ".", cwd=source)
+    result = run("npm", "run", "-s", "deploy", "--", "pricing", f"--dir={source}", *BUILD, check=False)
+    verdict(result.returncode == 0 and "en service" in result.stdout, "le déploiement marche quand même", result.stderr[-900:])
 
     print("\n-- Version cassée")
     broken = work / "broken"

@@ -1,0 +1,7 @@
+:root { --bs-primary: #8a1c4a; --primary: #8a1c4a; }
+html { font-size: 18px; }
+body { font-family: Verdana, sans-serif; line-height: 1.7; }
+a { color: #8a1c4a; text-decoration: underline dotted; }
+button { text-transform: uppercase; }
+nav { box-shadow: 0 0 12px rgb(0 0 0 / 30%); }
+.btn-primary { --bs-btn-bg: #8a1c4a; --bs-btn-border-color: #8a1c4a; }
