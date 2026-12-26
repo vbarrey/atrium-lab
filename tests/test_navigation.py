@@ -209,7 +209,8 @@ def main(page):
     page.goto(BASE + "/chatbot")
     check("F5 sur chatbot", "MODULE CHATBOT", reloads=1)
     page.remove_listener("request", count)
-    extra = [u for u in requests if "atrium-status" in u or "_rsc" not in u][1:]
+    # En dev, le rechargement à chaud redemande la page à la fin d'une compilation.
+    extra = [u for u in requests[1:] if "atrium-status" in u or ("_rsc" not in u and MODE != "dev")]
     verdict(not extra, "aucune requête de vérification avant le contenu", extra)
 
     print("\n-- Erreurs JavaScript dans un module")
